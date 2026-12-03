@@ -10,10 +10,11 @@
 101 => one hundred and one
 111 => one hundred and eleven
 200 => two hundred
-1000 => thousand
-1001 => thousand and one
-1011 => thousand and eleven
-1111 => thousand one hundred and eleven
+1000 => one thousand
+1001 => one thousand and one
+1011 => one thousand and eleven
+1111 => one thousand one hundred and eleven
+1,022 => one thousand and twenty two
 2000 => two thousand
 10000 => ten thousand
 10001 => ten thousand and one

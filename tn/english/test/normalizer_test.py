@@ -59,6 +59,15 @@ class TestNormalizer:
             (12, 13),
         ]
 
+    @pytest.mark.parametrize("written, spoken", [
+        ("It costs $18.50.", "It costs eighteen dollars fifty cents."),
+        ("It costs $18.05.", "It costs eighteen dollars five cents."),
+        ("It costs $7.25.", "It costs seven dollars twenty five cents."),
+        ("There are 1,022 items.", "There are one thousand and twenty two items."),
+    ])
+    def test_issue_406_in_sentence_context(self, normalizer, written, spoken):
+        assert normalizer.normalize(written) == spoken
+
     def test_cardinal_default_is_independent_of_sentence_context(self, normalizer):
         # The old spoken-field tagger exposed a whole-sentence shortest-path
         # tie: the same 256 selected different verbalizations in two fixtures.
@@ -146,12 +155,15 @@ class TestNormalizer:
             ("23", "twenty three", "cardinal"),
             ("2024-05-06", "the sixth of may twenty twenty four", "date"),
             ("03:43 p.m.", "three forty three PM", "time"),
-            ("$12.05", "twelve point oh five dollars", "money"),
+            ("$12.05", "twelve dollars five cents", "money"),
+            ("$18.50", "eighteen dollars fifty cents", "money"),
+            ("$1.01", "one dollar one cent", "money"),
             ("$1.00", "one dollar", "money"),
             ("$1.2000", "one point two dollars", "money"),
             ("31.990 billion", "thirty one point nine nine oh billion", "decimal"),
             ("3/4", "three quarters", "fraction"),
-            ("1,000", "thousand", "cardinal"),
+            ("1,000", "one thousand", "cardinal"),
+            ("1,022", "one thousand and twenty two", "cardinal"),
             ("¾", "three quarters", "fraction"),
         ],
     )

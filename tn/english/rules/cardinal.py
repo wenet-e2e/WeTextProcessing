@@ -90,7 +90,7 @@ class Cardinal(Processor):
                            | cardinal_with_leading_zeros).optimize()
 
             one_to_a_replacement_graph = (pynutil.add_weight(pynini.cross("one hundred", "a hundred"), 0.0001)
-                                          | pynutil.add_weight(pynini.cross("one thousand", "thousand"), -0.0001)
+                                          | pynutil.add_weight(pynini.cross("one thousand", "thousand"), 0.0001)
                                           | pynutil.add_weight(pynini.cross("one million", "a million"), 0.0001))
             final_graph |= pynini.compose(
                 final_graph,

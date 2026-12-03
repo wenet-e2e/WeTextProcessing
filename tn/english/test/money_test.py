@@ -26,3 +26,14 @@ class TestMoney:
     @pytest.mark.parametrize("written, spoken", money_cases)
     def test_money(self, written, spoken):
         assert self.money.normalize(written) == spoken
+
+    @pytest.mark.parametrize("written, spoken", [
+        ("$18.50", "eighteen dollars fifty cents"),
+        ("$18.05", "eighteen dollars five cents"),
+        ("$7.25", "seven dollars twenty five cents"),
+        ("$1.01", "one dollar one cent"),
+    ])
+    def test_minor_units_do_not_fall_back_to_decimal_in_nbest(self, written, spoken):
+        outputs = self.money.normalize(written, nbest=8)
+        assert outputs[0] == spoken
+        assert all("point" not in output for output in outputs)

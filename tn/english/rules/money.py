@@ -87,7 +87,7 @@ class Money(Processor):
     def build_verbalizer(self):
         """
         Finite state transducer for verbalizing money, e.g.
-            money { currency_maj: "$" integer_part: "12" fractional_part: "05" } -> twelve point oh five dollars
+            money { currency_maj: "$" integer_part: "12" fractional_part: "05" } -> twelve dollars five cents
         """
         decimal = self.decimal
         keep_space = pynini.accep(" ")
@@ -112,7 +112,34 @@ class Money(Processor):
                          | optional_integer + fractional + decimal.optional_quantity)
         graph_decimal = money_decimal + keep_space + maj_plural
 
-        graph = graph_integer | graph_decimal
+        # Ordinary one- or two-digit fractions denote minor currency units.
+        # Keep quantity expressions and higher precision on the decimal path.
+        minor_singular = dict(load_labels(get_abs_path("english/data/money/currency_minor_singular.tsv")))
+        minor_plural = dict(load_labels(get_abs_path("english/data/money/currency_minor_plural.tsv")))
+        minor_singular["US$"] = minor_singular["$"]
+        cents = pynini.string_map([(str(i), str(i * 10)) for i in range(1, 10)] +
+                                 [(f"{i:02d}", str(i)) for i in range(1, 100)])
+        cents_one = cents @ pynini.cross("1", "one")
+        cents_other = cents @ ((self.VCHAR.star - "1") @ self.cardinal.graph_with_and)
+        graph_cents = pynini.Fst()
+        for symbol, major in load_labels(get_abs_path("english/data/money/currency_major.tsv")):
+            if symbol not in minor_singular or symbol not in minor_plural:
+                continue
+            plural = pynini.project(pynini.accep(major) @ SINGULAR_TO_PLURAL, "output")
+            integer = integer_one + pynutil.insert(" " + major + " ")
+            integer |= integer_other + pynutil.insert(" ") + pynutil.insert(plural) + pynutil.insert(" ")
+            fraction = (self.DELETE_SPACE + pynutil.delete('fractional_part: "') +
+                        (cents_one + pynutil.insert(" " + minor_singular[symbol]) |
+                         cents_other + pynutil.insert(" " + minor_plural[symbol])) + pynutil.delete('"'))
+            currency = self.DELETE_SPACE + pynutil.delete(f'currency_maj: "{symbol}"')
+            graph_cents |= integer + fraction + currency
+
+        # Exclude these token strings from the decimal fallback rather than
+        # relying on weights to choose the currency reading.
+        cents_inputs = pynini.determinize(pynini.arcmap(
+            pynini.project(graph_cents, "input"), map_type="rmweight").rmepsilon()).optimize()
+        fallback_inputs = pynini.difference(pynini.project(graph_decimal, "input"), cents_inputs)
+        graph = graph_integer | graph_cents | (fallback_inputs @ graph_decimal)
 
         delete_tokens = self.delete_tokens(graph)
         self.verbalizer = delete_tokens.optimize()
