@@ -33,6 +33,14 @@ def test_cardinal_nbest_preserves_digit_and_article_alternatives():
     assert "a hundred" in hundred_outputs
 
 
+def test_thousand_defaults_to_one_and_preserves_shortened_alternative():
+    cardinal = Cardinal(deterministic=False)
+    outputs = cardinal.normalize("1,022", nbest=8)
+
+    assert outputs[0] == "one thousand and twenty two"
+    assert "thousand and twenty two" in outputs
+
+
 def test_decimal_nbest_preserves_zero_and_oh_alternatives():
     decimal = Decimal(deterministic=False)
 
