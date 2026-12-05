@@ -46,6 +46,9 @@ class Decimal(Processor):
         compact = self.DIGIT + (delete(" ").ques + self.DIGIT).star
         short_integer = (compact @ pynini.closure(self.DIGIT, 1, 6) @ cardinal.graph).optimize()
 
+        self.integer = cardinal.graph
+        self.fractional = fractional.optimize()
+
         sign = self.tag_field("negative", cardinal.sign) + insert(" ")
         quantity = delete(" ") + insert(" ") + self.tag_field("quantity", quantities)
         number = self.tag_field("integer_part", cardinal.graph) + delete(",") + insert(" ")

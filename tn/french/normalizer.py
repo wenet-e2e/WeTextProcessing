@@ -20,6 +20,8 @@ from tn.french.rules import cardinal, date, decimal, fraction, ordinal
 from tn.french.rules.cardinal import Cardinal
 from tn.french.rules.date import Date
 from tn.french.rules.decimal import Decimal
+from tn.french.rules.electronic import Electronic
+from tn.french.rules.measure import Measure
 from tn.french.rules.fraction import Fraction
 from tn.french.rules.ordinal import Ordinal
 from tn.french.rules.punctuation import Punctuation
@@ -41,6 +43,7 @@ class Normalizer(Processor):
 
     def build_tagger_and_verbalizer(self):
         cardinal = Cardinal()
+        decimal = Decimal(cardinal)
         ordinal = Ordinal(cardinal)
         word = Word()
         punctuation = Punctuation()
@@ -51,7 +54,9 @@ class Normalizer(Processor):
             RuleSpec(cardinal, 1.1),
             RuleSpec(Fraction(cardinal, ordinal), 1.09),
             RuleSpec(ordinal, 1.1),
-            RuleSpec(Decimal(cardinal), 1.1),
+            RuleSpec(decimal, 1.1),
+            RuleSpec(Measure(cardinal, decimal), 1.11),
+            RuleSpec(Electronic(cardinal), 1.1),
             RuleSpec(word, 200, verbalize=False),
             RuleSpec(punctuation, verbalize=False),
         )

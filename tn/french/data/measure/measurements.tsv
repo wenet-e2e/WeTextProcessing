@@ -1,0 +1,64 @@
+j	jour
+f	fahrenheit
+c	celsius
+°C	degré celsius
+°F	degré fahrenheit
+K	kelvin
+km	kilomètre
+m	mètre
+cm	centimètre
+mm	millimètre
+μm	micromètre
+nm	nanomètre
+dm	décimètre
+pm	picomètre
+hm	hectomètre
+ha	hectare
+mi	mille
+m²	mètre carré	-0.0001
+km²	kilomètre carré	-0.0001
+m2	mètre carré
+km2	kilomètre carré
+m3	mètre cube
+ft	pied
+g	gramme
+µg	microgramme
+mg	milligramme
+kg	kilogramme
+lb	livre
+h	heure
+s	seconde
+min	minute
+ms	milliseconde
+μs	microseconde
+hz	hertz
+kw	kilowatt
+ghz	gigahertz
+khz	kilohertz
+mhz	megahertz
+v	volt
+mc	mégacoulomb
+mA	milliampère
+A	ampère
+tw	térawatt
+mv	millivolt
+mw	mégawatt
+gw	gigawatt
+ω	ohm
+db	décibel
+go	gigaoctet
+kb	kilobit
+pb	pétabit
+mo	mégaoctet
+ko	kilooctet
+to	téraoctet
+kv	kilovolt
+MV	mégavolt
+kn	kilonewton
+ml	millilitre
+l	litre
+dl	décilitre
+bar	bar
+kcal	kilocalorie
+cal	calorie
+%	pour cent
