@@ -21,16 +21,20 @@ from tn.processor import Processor
 
 
 def pluralize(name, suppletive):
-    """Applies the longest suppletive suffix, e.g. ``centimetro`` -> ``centimetri``.
+    """Pluralizes French units, including compound and metric unit names."""
 
-    As in NeMo, units without a suppletive entry (``ampere``, ``percento``)
-    stay invariant.
-    """
-
+    if name in suppletive:
+        return suppletive[name]
+    if name == "pour cent":
+        return name
+    head, space, tail = name.partition(" ")
+    if space:
+        adjective = tail + "s" if tail in ("carré", "cube") else tail
+        return pluralize(head, suppletive) + space + adjective
     for singular in sorted(suppletive, key=len, reverse=True):
         if name.endswith(singular):
             return name[:-len(singular)] + suppletive[singular]
-    return name
+    return name if name.endswith(("s", "x", "z")) else name + "s"
 
 
 class Measure(Processor):
@@ -38,7 +42,7 @@ class Measure(Processor):
 
     The tagger keeps the written number fields and the unit symbol (with an
     optional ``/unit`` denominator); the verbalizer reads the number and
-    names the unit, singular after ``1`` and plural otherwise.
+    names the unit, singular below two and plural otherwise.
     """
 
     def __init__(self, cardinal, decimal):
@@ -47,7 +51,7 @@ class Measure(Processor):
         suppletive = dict(load_pairs("french/data/measure/suppletive.tsv"))
         singular = ranked_map(units)
         plural = ranked_map([(key, pluralize(name, suppletive)) for key, name in units])
-        denominator = pynini.cross("/", " per ") + singular
+        denominator = pynini.cross("/", " par ") + singular
         self.singular_units = (singular + denominator.ques).optimize()
         self.plural_units = (plural + denominator.ques).optimize()
         units_graph = self.singular_units | self.plural_units
@@ -61,13 +65,19 @@ class Measure(Processor):
         units_tag = delete(" ").ques + insert(" ") + self.tag_field("units", units_graph)
         self.tagger = self.add_tokens(sign_tag + (integer_tag | decimal_tag) + units_tag)
 
-        one = self.verbalize_field("integer", pynini.cross("1", "un"))
-        many = self.verbalize_field("integer", (self.VSIGMA - "1") @ cardinal.graph)
-        fractional = self.verbalize_field("integer_part", decimal.integer) + insert(" virgule")
-        fractional += insert(" ") + self.verbalize_field("fractional_part", decimal.fractional, leading_space=True)
+        # French units stay singular for magnitudes below two, including decimals.
+        small = pynini.union("0", "1")
+        large = self.VSIGMA - small
+        one = self.verbalize_field("integer", small @ cardinal.graph)
+        many = self.verbalize_field("integer", large @ cardinal.graph)
+
+        def fractional(integer):
+            graph = self.verbalize_field("integer_part", integer @ decimal.integer) + insert(" virgule ")
+            return graph + self.verbalize_field("fractional_part", decimal.fractional, leading_space=True)
 
         def units_verb(graph):
             return insert(" ") + self.verbalize_field("units", graph, leading_space=True)
 
-        verbalizer = one + units_verb(self.singular_units) | (many | fractional) + units_verb(self.plural_units)
+        verbalizer = ((one | fractional(small)) + units_verb(self.singular_units) |
+                      (many | fractional(large)) + units_verb(self.plural_units))
         self.verbalizer = self.delete_tokens(sign_verb + verbalizer)

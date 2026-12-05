@@ -55,7 +55,7 @@ class Normalizer(Processor):
             RuleSpec(Fraction(cardinal, ordinal), 1.09),
             RuleSpec(ordinal, 1.1),
             RuleSpec(decimal, 1.1),
-            RuleSpec(Measure(cardinal, decimal), 0.9),
+            RuleSpec(Measure(cardinal, decimal), 1.11),
             RuleSpec(Electronic(cardinal), 1.1),
             RuleSpec(word, 200, verbalize=False),
             RuleSpec(punctuation, verbalize=False),

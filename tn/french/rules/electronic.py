@@ -28,14 +28,14 @@ class Electronic(Processor):
 
     The tagger keeps the written protocol, user name and domain; the
     verbalizer spells them, naming symbols and digits, while known server
-    names (``nvidia``) and top-level domains (``.com`` -> ``punto com``) are
+    names (``nvidia``) and top-level domains (``.com`` -> ``point com``) are
     read as words when they cover a whole letter/digit run.
     """
 
     def __init__(self, cardinal):
         super().__init__("electronic", token_orders={})
         letter = self.ALPHA
-        digit_words = pynini.cross("0", "zero") | cardinal.digits
+        digit_words = pynini.cross("0", "zéro") | cardinal.digits
         symbol_pairs = load_pairs("french/data/electronic/symbols.tsv")
         symbol_words = preferred_map("french/data/electronic/symbols.tsv")
         symbols = pynini.union(*[pynini.escape(key) for key, _ in symbol_pairs]).optimize()
@@ -63,7 +63,7 @@ class Electronic(Processor):
         item = symbol_words | unit + space + symbol_words
         domain_verb = ((item + space).star + (item | unit)).optimize()
 
-        terminal_dot = pynini.cross(".", " .").ques
+        terminal_dot = pynini.accep(".").ques
         domain_tag = self.tag_field("domain", (url_domain @ domain_verb) + terminal_dot)
         url = self.tag_field("protocol", protocol) + insert(" ") + domain_tag
         email = self.tag_field("username", every @ spelled) + delete("@") + insert(" ") + domain_tag

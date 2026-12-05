@@ -47,7 +47,7 @@ gw	gigawatt
 ω	ohm
 db	décibel
 go	gigaoctet
-ko	kilobit
+kb	kilobit
 pb	pétabit
 mo	mégaoctet
 ko	kilooctet
@@ -61,4 +61,4 @@ dl	décilitre
 bar	bar
 kcal	kilocalorie
 cal	calorie
-%	pourcent
+%	pour cent

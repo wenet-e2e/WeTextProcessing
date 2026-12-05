@@ -22,7 +22,7 @@ RANK_WEIGHT = 0.01
 
 
 def load_pairs(rel_path, invert=False):
-    """Loads ``key<TAB>value`` rows of an Italian data table in file order.
+    """Loads ``key<TAB>value`` rows of a French data table in file order.
 
     Extra columns (e.g. NeMo arc weights) are ignored.
     """
@@ -39,7 +39,7 @@ def load_pairs(rel_path, invert=False):
 
 
 def load_words(rel_path):
-    """Loads the first column of an Italian data table."""
+    """Loads the first column of a French data table."""
 
     words = []
     with open(get_abs_path(rel_path), encoding="utf-8") as stream:
