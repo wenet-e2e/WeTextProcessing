@@ -27,6 +27,10 @@ TN converts written expressions into their spoken forms, for example `12` → `�
 
 <div align=center><img src="https://user-images.githubusercontent.com/13466943/193439861-acfba531-13d1-4fca-b2f2-6e47fc10f195.png" alt="Cover" width="50%"/></div>
 
+Watch an 84-second narrated explainer of English text normalization: the tagger, token reordering and the verbalizer.
+
+https://github.com/user-attachments/assets/dd67a70f-b40d-4e5e-b845-9480ef3497da
+
 ### Inverse text normalization
 
 ITN converts spoken expressions into written forms, for example `十二` → `12`. It is commonly used after speech recognition.
