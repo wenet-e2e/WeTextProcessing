@@ -32,6 +32,9 @@ class TestMoney:
         ("$18.05", "eighteen dollars five cents"),
         ("$7.25", "seven dollars twenty five cents"),
         ("$1.01", "one dollar one cent"),
+        ("$0.05", "five cents"),
+        ("$0.01", "one cent"),
+        ("$0.5", "fifty cents"),
     ])
     def test_minor_units_do_not_fall_back_to_decimal_in_nbest(self, written, spoken):
         outputs = self.money.normalize(written, nbest=8)
