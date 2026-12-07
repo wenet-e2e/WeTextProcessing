@@ -121,13 +121,18 @@ class Money(Processor):
                                  [(f"{i:02d}", str(i)) for i in range(1, 100)])
         cents_one = cents @ pynini.cross("1", "one")
         cents_other = cents @ ((self.VCHAR.star - "1") @ self.cardinal.graph_with_and)
+        integer_zero = pynutil.delete('integer_part: "0"')
+        integer_nonzero = (pynutil.delete('integer_part: "') +
+                           ((self.VCHAR.star - pynini.union("0", "1")) @ self.integer_other_graph) +
+                           pynutil.delete('"'))
         graph_cents = pynini.Fst()
         for symbol, major in load_labels(get_abs_path("english/data/money/currency_major.tsv")):
             if symbol not in minor_singular or symbol not in minor_plural:
                 continue
             plural = pynini.project(pynini.accep(major) @ SINGULAR_TO_PLURAL, "output")
             integer = integer_one + pynutil.insert(" " + major + " ")
-            integer |= integer_other + pynutil.insert(" ") + pynutil.insert(plural) + pynutil.insert(" ")
+            integer |= integer_nonzero + pynutil.insert(" ") + pynutil.insert(plural) + pynutil.insert(" ")
+            integer |= integer_zero
             fraction = (self.DELETE_SPACE + pynutil.delete('fractional_part: "') +
                         (cents_one + pynutil.insert(" " + minor_singular[symbol]) |
                          cents_other + pynutil.insert(" " + minor_plural[symbol])) + pynutil.delete('"'))
