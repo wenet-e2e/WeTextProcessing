@@ -16,6 +16,7 @@
 from pynini import accep
 from pynini.lib import pynutil
 
+from tn.french.rules.time import Time
 from tn.french.rules import cardinal, date, decimal, fraction, ordinal
 from tn.french.rules.cardinal import Cardinal
 from tn.french.rules.date import Date
@@ -51,6 +52,7 @@ class Normalizer(Processor):
         rules = (
             RuleSpec(whitelist, 1.01),
             RuleSpec(Date(cardinal), 1.1),
+            RuleSpec(Time(cardinal), 1.1),
             RuleSpec(cardinal, 1.1),
             RuleSpec(Fraction(cardinal, ordinal), 1.09),
             RuleSpec(ordinal, 1.1),

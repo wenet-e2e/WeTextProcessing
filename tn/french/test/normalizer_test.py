@@ -85,6 +85,15 @@ def test_nbest_mapping_synchronization(normalizer, written):
     ("les 17-18-19 juin", "date", {"day": "les 17-18-19", "month": "juin"}),
     ("80s", "date", {"year": "80s"}),
     ("Mᵐᵉ", "whitelist", {"value": "Mᵐᵉ"}),
+    ("0h", "time", {"hours": "0"}),
+    ("0h0", "time", {"hours": "0"}),
+    ("00h00", "time", {"hours": "00"}),
+    ("15h", "time", {"hours": "15"}),
+    ("15:30", "time", {"hours": "15", "minutes": "30"}),
+    ("12h05", "time", {"hours": "12", "minutes": "05"}),
+    ("22h00", "time", {"hours": "22"}),
+    ("23h59", "time", {"hours": "23", "minutes": "59"}),
+
 ])
 def test_raw_fields(normalizer, written, kind, members):
     tagged = normalizer.tag(written)
@@ -102,9 +111,38 @@ def test_raw_fields(normalizer, written, kind, members):
     ("4er", "4er"),
     ("18%", "dix-huit pour cent"),
     ("18,5%", "dix-huit virgule cinq pour cent"),
+    ("15h", "quinze heures"),
+    ("15h30", "quinze heures et demie"),
+    ("15h31", "quinze heures trente et une"),
+    ("15h41", "quinze heures quarante et une"),
+    ("15h51", "quinze heures cinquante et une"),
+    ("21h30", "vingt et une heures et demie"),
+    ("0h", "minuit"),
+    ("0h30", "minuit et demi"),
+    ("0h45", "minuit quarante-cinq"),
+    ("12h30", "midi et demi"),
+    ("12h05", "midi cinq"),
+    ("05H01", "cinq heures une"),
+    ("16h15", "seize heures et quart"),
+    ("16:15", "seize heures et quart"),
+    ("23h59", "vingt-trois heures cinquante-neuf"),
+    ("07h08", "sept heures huit"),
+
 ])
 def test_additional_semantics(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
+
+
+@pytest.mark.parametrize("written", ["99h99", "15h60", "15h61"])
+def test_invalid_time_falls_back_to_word(normalizer, written):
+    parser = normalizer.token_parser()
+    parser.parse(normalizer.tag(written))
+    assert [token.name for token in parser.tokens] == ["word"]
+    assert normalizer.normalize(written) == written
+
+
+def test_24h_is_read_as_duration(normalizer):
+    assert normalizer.normalize("24h") == "vingt-quatre heures"
 
 
 def test_escaped_word_round_trips(normalizer):
