@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from pynini import accep, cross, string_file
+from pynini import accep, cross, string_file, union
 from pynini.lib.pynutil import add_weight, delete, insert
 
 from tn.chinese.rules.cardinal import Cardinal
@@ -41,12 +41,15 @@ class Measure(Processor):
         number = self.cardinal.number
         strip_comma = self.build_rule(delete(",") | delete("，"), self.DIGIT, self.DIGIT)
         number = strip_comma @ number
-        number @= self.build_rule(cross("二", "两"), "[BOS]", "[EOS]")
+        # 第2名, 第2次: an ordinal keeps 二
+        ordinal = accep("第") + rmspace + number + rmspace + units
+        number @= self.build_rule(cross("二", "两"), union("[BOS]", "[BOS]约", "[BOS]人均"), "[EOS]")
         # 1-11个，1个-11个
         prefix = number + (rmspace + units).ques + to
-        measure = prefix.ques + number + rmspace + units
+        measure = prefix.ques + number + rmspace + units | ordinal
 
-        for unit in ["两", "月", "号"]:
+        # 2月, 2号, 2日 (dates), 2两, 2次方 keep 二
+        for unit in ["两", "月", "号", "日", "次方"]:
             measure @= self.build_rule(cross("两" + unit, "二" + unit), l="[BOS]")
             measure @= self.build_rule(cross("到两" + unit, "到二" + unit), r="[EOS]")
 

@@ -70,10 +70,12 @@ class Cardinal(Processor):
         # two numbers (100), so that 1,2345 doesn't become 1,234 followed by 5.
         grouped = closure(self.DIGIT, 1, 3) + (accep(",") + self.DIGIT**3).plus
         number |= add_weight(grouped @ self.build_rule(delete(","), self.DIGIT, self.DIGIT) @ number, 120)
-        number = sign.ques + number + (dot + digits.plus).ques
+        number = number + (dot + digits.plus).ques
         number @= self.build_rule(cross("二百", "两百") | cross("二千", "两千") | cross("二万", "两万") | cross("二亿", "两亿"),
                                   "[BOS]").optimize()
-        percent = insert("百分之") + number + delete("%")
+        # -3% => 负百分之三, -2000 => 负两千
+        percent = sign.ques + insert("百分之") + number + delete("%")
+        number = sign.ques + number
         self.number = accep("约").ques + accep("人均").ques + (number | percent)
 
         # cardinal string like 127.0.0.1, used in ID, IP, etc.
