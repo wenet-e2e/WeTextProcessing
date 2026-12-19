@@ -39,8 +39,8 @@ class Time(Processor):
         zero = pynini.union("0", "00")
         nonzero = (pynini.difference(self.input_projection(number), zero) @ number).optimize()
         colon = delete(":") + delete(self.SPACE).ques
-        self.minutes = (nonzero + "분" | delete(zero + "분")
-                        | pynini.accep("반") + pynini.union("쯤", "경").ques
+        half = pynini.accep("반") + pynini.union("쯤", "경").ques
+        self.minutes = (nonzero + "분" | delete(zero + "분") | half
                         | colon + nonzero + insert("분") | colon + delete(zero)).optimize()
         self.seconds = (nonzero + "초" | delete(zero + "초")
                         | colon + nonzero + insert("초") | colon + delete(zero)).optimize()
@@ -49,8 +49,7 @@ class Time(Processor):
 
         field_separator = self.DELETE_SPACE + insert(" ")
         hours_ko = self.tag_field("hours", hour + "시")
-        minutes_ko = self.tag_field("minutes", number + "분" | pynini.accep("반")
-                                    + pynini.union("쯤", "경").ques)
+        minutes_ko = self.tag_field("minutes", number + "분" | half)
         seconds_ko = self.tag_field("seconds", number + "초")
         following = field_separator + minutes_ko + (field_separator + seconds_ko).ques
         hangul = (hours_ko + following.ques
@@ -64,12 +63,12 @@ class Time(Processor):
         self.tagger = self.add_tokens(body | suffix + field_separator + body | body + field_separator + suffix)
 
         hours = self.verbalize_field("hours", self.hours)
-        minutes = self.verbalize_field("minutes", self.minutes)
-        seconds = self.verbalize_field("seconds", self.seconds)
+        minutes = self.verbalize_field("minutes", number + "분" | half)
+        seconds = self.verbalize_field("seconds", number + "초")
         following_minutes = self.verbalize_field("minutes", self.leading_minutes, leading_space=True)
         following_seconds = self.verbalize_field("seconds", self.leading_seconds, leading_space=True)
         spoken = (hours + following_minutes.ques + following_seconds.ques
-                  | minutes + following_seconds.ques | seconds)
+                  | minutes + (" " + seconds).ques | seconds)
         prefix = self.verbalize_field("suffix", self.suffix) + delete(" ") + insert(" ")
         self.verbalizer = self.delete_tokens(prefix.ques + spoken)
 
