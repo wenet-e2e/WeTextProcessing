@@ -66,7 +66,7 @@ class Cardinal(Processor):
         self.native = (native_ones | native_tens | native_prefix + native_ones).optimize()
         self.counters = pynini.string_file(get_abs_path("korean/data/number/counter_suffix.tsv"))
         self.sign = pynini.string_map([("-", "마이너스 "), ("+", ""), ("(", "마이너스 ")])
-        self.sign_tagger = self.tag_field("negative", self.sign) + insert(" ")
+        self.sign_tagger = self.tag_field("negative", pynini.union("-", "+")) + insert(" ")
         self.sign_verbalizer = self.verbalize_field("negative", self.sign) + delete(" ")
         self.signals = pynini.union("번호는", "번호가", "번호를", "연락처는", "연락처가", "연락처를")
         separator = delete(pynini.union("-", ".", " ")).ques
