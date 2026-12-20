@@ -120,12 +120,13 @@ class Time(Processor):
                   (self.minute_graph | self.minute_zero_graph) + pynutil.delete('"'))
         graph_hms = (hour + pynutil.insert(" hours ") + self.DELETE_SPACE + minute + pynutil.insert(" minutes and ") +
                      self.DELETE_SPACE + second + pynutil.insert(" seconds") + optional_suffix + optional_zone)
+        graph_hms @= pynini.cdrewrite(pynutil.delete("o "), pynini.union(" ", "[BOS]"), "", self.VCHAR.star)
+        # Only a bare "one" is singular: 21:21:21 is still "twenty one hours twenty one minutes ...".
         graph_hms @= pynini.cdrewrite(
-            pynutil.delete("o ")
-            | pynini.cross("one minutes", "one minute")
+            pynini.cross("one minutes", "one minute")
             | pynini.cross("one seconds", "one second")
             | pynini.cross("one hours", "one hour"),
-            pynini.union(" ", "[BOS]"),
+            pynini.union("[BOS]", "hour ", "hours ", "and "),
             "",
             self.VCHAR.star,
         )
