@@ -19,6 +19,10 @@ def rule():
     ("정오", {"hours": "정오"}, "열두시"),
     ("자정", {"hours": "자정"}, "영시"),
     ("10:30 오후", {"hours": "10", "minutes": ":30", "suffix": "오후"}, "오후 열시 삼십분"),
+    ("0분", {"minutes": "0분"}, "영분"),
+    ("0초", {"seconds": "0초"}, "영초"),
+    ("0분 0초", {"minutes": "0분", "seconds": "0초"}, "영분 영초"),
+    ("00분 00초", {"minutes": "00분", "seconds": "00초"}, "영분 영초"),
     ("3시 0분 오전", {"hours": "3시", "minutes": "0분", "suffix": "오전"}, "오전 세시 "),
 ])
 def test_raw_fields_and_mapping(rule, written, members, spoken):
