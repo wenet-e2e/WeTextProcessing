@@ -144,3 +144,21 @@ def test_whitespace_only_input(normalizer, written):
     mapped = normalizer.normalize_with_mapping(written, nbest=3, include_identity=True)
     assert [result.output_text for result in mapped] == [""]
     assert all(mapping.output_text == "" for mapping in mapped[0].mappings)
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("(50 mi)", "오십"),
+    ("(50", "오십"),
+    ("(50)", "마이너스 오십"),
+    ("( 50 )", "마이너스 오십"),
+    ("-50", "마이너스 오십"),
+    ("+50", "오십"),
+])
+def test_cardinal_signs(normalizer, written, spoken):
+    output = normalizer.normalize(written)
+    assert output == normalizer.normalize_with_mapping(written).output_text
+    if written in ("(50 mi)", "(50"):
+        assert "마이너스" not in output
+        assert spoken in output
+    else:
+        assert output == spoken
