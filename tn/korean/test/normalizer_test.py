@@ -162,3 +162,14 @@ def test_cardinal_signs(normalizer, written, spoken):
         assert spoken in output
     else:
         assert output == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("얻을 수 있는", "얻을 수 있는"),
+    ("(수)", "수요일"),
+    ("28일수", "이십팔일 수요일"),
+    ("수요일", "수요일"),
+])
+def test_weekday_context(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
