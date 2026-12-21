@@ -49,7 +49,8 @@ class Date(Processor):
             brackets.append(self.DELETE_SPACE + delete(left) + self.DELETE_SPACE
                             + self.tag_field("weekday", weekday)
                             + self.DELETE_SPACE + delete(right) + self.DELETE_SPACE)
-        weekday_tag = self.tag_field("weekday", week | full_week) | pynini.union(*brackets)
+        standalone_weekday = self.tag_field("weekday", full_week) | pynini.union(*brackets)
+        weekday_tag = self.tag_field("weekday", week) | standalone_weekday
 
         month_suffix = pynini.accep("월") + pynini.union("에", "은", "는", "에는").ques
         written = {
@@ -72,7 +73,7 @@ class Date(Processor):
             "range_start": day_number,
         }
         tags = {key: self.tag_field(key, graph) for key, graph in written.items()}
-        tags["weekday"] = weekday_tag
+        tags["weekday"] = standalone_weekday
         forms = []
         sequences = [("year",), ("month",), ("day",), ("weekday",),
                      ("year", "month"), ("month", "day"), ("year", "month", "day"),
