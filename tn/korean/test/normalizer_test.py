@@ -173,3 +173,14 @@ def test_cardinal_signs(normalizer, written, spoken):
 def test_weekday_context(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("20개", "스무개"),
+    ("21개", "스물한개"),
+    ("20", "이십"),
+    ("20번째", "스무번째"),
+])
+def test_native_twenty(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
