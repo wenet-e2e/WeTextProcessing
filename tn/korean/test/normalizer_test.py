@@ -188,6 +188,11 @@ def test_measure_particle(normalizer, written, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("2시간 만에", "두시간 만에"),
+    ("12시간", "열두시간"),
+    ("102시간", "백이 시간"),
+    ("2시", "두시"),
+    ("2", "이"),
     ("20개", "스무개"),
     ("110개", "백십 개"),
     ("120개", "백이십 개"),
