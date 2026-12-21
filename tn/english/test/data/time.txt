@@ -7,3 +7,6 @@
 02:30 => two thirty
 2:00 => two o'clock
 10:00:05 a.m. => ten hours zero minutes and five seconds AM
+01:01:01 => one hour one minute and one second
+21:21:21 => twenty one hours twenty one minutes and twenty one seconds
+10:31:41 a.m. => ten hours thirty one minutes and forty one seconds AM
