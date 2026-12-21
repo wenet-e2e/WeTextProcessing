@@ -176,6 +176,18 @@ def test_weekday_context(normalizer, written, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("7.75kg나", "칠점칠오 킬로그램이나"),
+    ("7.75kg", "칠점칠오 킬로그램"),
+    ("2kg이나", "이 킬로그램이나"),
+    ("3km나", "삼 킬로미터나"),
+    ("60km/h나", "육십 킬로미터 퍼 시간이나"),
+])
+def test_measure_particle(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("20개", "스무개"),
     ("21개", "스물한개"),
     ("20", "이십"),
