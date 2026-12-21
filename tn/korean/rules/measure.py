@@ -45,7 +45,11 @@ class Measure(Processor):
     def build_graphs(self):
         unit = pynini.string_file(get_abs_path("korean/data/measure/unit.tsv"))
         per = pynini.cross("/", "퍼") + self.DELETE_SPACE + insert(" ") + unit
-        self.units = (unit + (self.DELETE_SPACE + insert(" ") + per).ques | per).optimize()
+        units = unit + (self.DELETE_SPACE + insert(" ") + per).ques | per
+        # The consonant-final readings in unit.tsv end in 램, 간 or 턴.
+        particle = delete("이").ques + pynini.accep("나")
+        agreement = pynini.cdrewrite(pynini.cross("나", "이나"), pynini.union("램", "간", "턴"), "[EOS]", self.VSIGMA)
+        self.units = ((units + particle.ques) @ agreement).optimize()
 
     def build_tagger(self):
         decimal = self.decimal
