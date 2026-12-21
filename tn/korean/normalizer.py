@@ -67,13 +67,21 @@ class Normalizer(Processor):
         cardinal_tagger = add_weight(cardinal.tagger, 1.1)
         grouped = (comma_number @ cardinal_tagger).optimize()
         regular = self.tagger_union([spec for spec in rules if spec.rule is not cardinal])
-        regular |= difference(self.VSIGMA, comma_number) @ cardinal_tagger
-        nonnumeric_start = ((self.NOT_SPACE - self.DIGIT) + self.VSIGMA) @ regular
-        separator = self.DELETE_EXTRA_SPACE.ques
+        native_counter = cardinal.input_projection(cardinal.native) + cardinal.counters
+        counter = (native_counter @ cardinal_tagger).optimize()
+        regular |= difference(self.VSIGMA, comma_number | native_counter) @ cardinal_tagger
+
         # A grouped number cannot end inside another run of digits.
-        loop = (regular + separator | grouped + nonnumeric_start + separator
-                | grouped + self.DELETE_EXTRA_SPACE).star
-        tokens = loop + (regular | grouped | grouped + nonnumeric_start)
+        nonnumeric_start = ((self.NOT_SPACE - self.DIGIT) + self.VSIGMA) @ regular
+        token = regular | grouped + nonnumeric_start
+        separator = self.DELETE_EXTRA_SPACE.ques
+
+        # After a digit, only a non-counter token can continue the run.
+        digit_end = ((self.VSIGMA + self.DIGIT) @ token).optimize()
+        other_end = ((self.VSIGMA + (self.VCHAR - self.DIGIT)) @ token).optimize()
+        boundary = other_end + separator | (digit_end | grouped) + self.DELETE_EXTRA_SPACE
+        loop = (counter + separator | digit_end.star + boundary).star
+        tokens = loop + (counter | digit_end.star + (token | grouped))
         self.tagger = self.DELETE_SPACE + tokens + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
         self.verbalizer = self.join_tokens(self.verbalizer_union(rules), (word.verbalizer,))
