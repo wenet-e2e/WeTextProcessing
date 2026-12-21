@@ -41,7 +41,7 @@ class Fraction(Processor):
     def build_graphs(self):
         # Bare semantic graphs, also reused by measure.
         number = self.cardinal.graph
-        decimal = number + pynini.cross(".", "점") + self.cardinal.digits.star
+        decimal = number + pynini.cross(".", "점") + self.cardinal.digits.plus
         self.numeral = (pynini.cross("√", "루트 ").ques + (number | decimal)).optimize()
         self.integer_graph = (self.numeral + pynini.union("과", "와")).optimize()
         self.sign = pynini.string_map([("-", "마이너스 "), ("마이너스", "마이너스 ")]).optimize()
