@@ -178,6 +178,15 @@ def test_weekday_context(normalizer, written, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("0.25%p", "영점이오 퍼센트포인트"),
+    ("0.25%", "영점이오 퍼센트"),
+])
+def test_percentage_points(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("7.75kg나", "칠점칠오 킬로그램이나"),
     ("7.75kg", "칠점칠오 킬로그램"),
     ("2kg이나", "이 킬로그램이나"),
