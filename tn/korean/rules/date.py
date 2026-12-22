@@ -52,7 +52,7 @@ class Date(Processor):
         standalone_weekday = self.tag_field("weekday", full_week) | pynini.union(*brackets)
         weekday_tag = self.tag_field("weekday", week) | standalone_weekday
 
-        month_suffix = pynini.accep("월") + pynini.union("에", "은", "는", "에는").ques
+        month_suffix = pynini.accep("월") + pynini.union("에", "은", "는", "에는", "에서").ques
         written = {
             "year": year_number + pynini.union("년", "년대"),
             "month": month_number + month_suffix,
