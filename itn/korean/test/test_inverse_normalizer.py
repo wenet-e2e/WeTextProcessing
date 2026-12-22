@@ -73,6 +73,20 @@ def test_additional_semantics(normalizer, source, expected):
     assert normalizer.normalize(source) == expected
 
 
+@pytest.mark.parametrize("source,expected", [
+    ("4만 명이", "4만명이"),
+    ("12만명", "12만명"),
+    ("12억 명", "12억명"),
+    ("만 명이", "10000명이"),
+    ("사만 명이", "40000명이"),
+])
+def test_counted_magnitude(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    result = normalizer.normalize_with_mapping(source, include_identity=True)
+    assert result.output_text == expected
+    assert [m.input_text for m in result.mappings] == [source]
+
+
 @pytest.mark.parametrize("source,kind,members", [
     ("마이너스십칠", "cardinal", {"negative": "마이너스", "integer": "십칠"}),
     ("이천년유월십일", "date", {"year": "이천", "month": "유", "day": "십"}),
