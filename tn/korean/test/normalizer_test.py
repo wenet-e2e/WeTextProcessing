@@ -116,6 +116,8 @@ def test_grouped_cardinals_do_not_consume_numeric_prefixes(normalizer, written):
 @pytest.mark.parametrize("written, spoken", [
     ("20 !", "이십 !"),
     ("20!", "이십!"),
+    ("1/2.", "이분의 일."),
+    ("3분의1.", "삼분의 일."),
     ("20 , 30", "이십 , 삼십"),
     ("[ 20 ]", "[ 이십 ]"),
 ])
