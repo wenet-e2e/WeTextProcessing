@@ -235,3 +235,12 @@ def test_native_counters(normalizer, written, spoken):
 def test_measure_copula(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("6월에서", "유월에서 "),
+    ("10월에서", "시월에서 "),
+])
+def test_month_with_particle(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
