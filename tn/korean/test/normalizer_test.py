@@ -225,3 +225,13 @@ def test_measure_particle(normalizer, written, spoken):
 def test_native_counters(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("4,892m입니다.", "사천팔백구십이 미터입니다."),
+    ("4,892m입니다", "사천팔백구십이 미터입니다"),
+    ("2kg입니다", "이 킬로그램입니다"),
+])
+def test_measure_copula(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
