@@ -103,6 +103,19 @@ def test_raw_fields(normalizer, written, kind, members):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("R$ 10,00", "dez reais"),
+    ("1,00 €", "um euro"),
+    ("$ 1.000.000,00", "um milhão de dólares"),
+    ("R$ 0,00", "zero reais"),
+    ("R$ 10,000", "dez vírgula zero zero zero reais"),
+    ("R$ 1000000,125", "um milhão vírgula um dois cinco reais"),
+])
+def test_zero_cents_and_decimal_amounts(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("Tenho 5 anos.", "Tenho cinco anos."),
     ("ligue para 555-1234", "ligue para cinco cinco cinco um dois três quatro"),
     ("R$ 1000000,50", "um milhão de reais e cinquenta centavos"),
