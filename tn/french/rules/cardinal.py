@@ -99,8 +99,8 @@ class Cardinal(Processor):
         # Masculine reading first; the feminine "-une" ending is a weighted alternative.
         self.graph = (zero | self.one_to_all_tens | self.hundreds | thousands | millions | billions).optimize()
         self.digits = (zero | digits).optimize()
-        feminine = self.graph @ (self.VSIGMA + pynini.cross("un", "une"))
-        self.gendered = (self.graph | add_weight(feminine, 0.01)).optimize()
+        self.feminine = (self.graph @ pynini.cdrewrite(insert("e"), "un", "[EOS]", self.VSIGMA)).optimize()
+        self.gendered = (self.graph | add_weight(self.feminine, 0.01)).optimize()
         self.sign = pynini.cross("-", "moins")
 
     def build_tagger(self):
