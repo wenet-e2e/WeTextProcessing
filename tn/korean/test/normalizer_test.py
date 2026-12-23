@@ -227,6 +227,7 @@ def test_measure_particle(normalizer, written, spoken):
     ("21개", "스물한개"),
     ("20", "이십"),
     ("20번째", "스무번째"),
+    ("5번째에", "다섯번째에"),
 ])
 def test_native_counters(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
