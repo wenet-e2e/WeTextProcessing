@@ -21,6 +21,7 @@ from tn.spanish.rules.utils import (
     DECIMAL_SEPARATOR,
     DIGIT,
     data_labels,
+    link_round_millions,
     restrict,
     shift_cardinal_gender,
     shift_number_gender,
@@ -85,7 +86,9 @@ class Money(Processor):
         for gender, graph in integers.items():
             integer_v[gender, "one"] = self.verbalize_field("integer_part", one @ graph)
             integer_v[gender, "zero"] = self.verbalize_field("integer_part", zero @ graph)
-            integer_v[gender, "other"] = self.verbalize_field("integer_part", restrict(graph, one | zero))
+            integer_v[gender, "other"] = self.verbalize_field(
+                "integer_part", link_round_millions(restrict(graph, one | zero)),
+            )
         decimal_integers = {"masc": decimal.integer_graph, "fem": shift_cardinal_gender(decimal.integer_graph)}
         decimal_fractions = {"masc": decimal.fractional_graph, "fem": shift_number_gender(decimal.fractional_graph)}
         decimal_v = {}

@@ -137,6 +137,11 @@ def rewrite(fst, rule, left="", right=""):
     return (fst @ pynini.cdrewrite(rule, left, right, SIGMA)).optimize()
 
 
+def link_round_millions(fst):
+    """A noun follows "millón"/"millones" with "de": "un millón de euros"."""
+    return rewrite(fst, pynutil.insert(" de"), left="ll" + pynini.union("ón", "ones"), right="[EOS]")
+
+
 def inputs(fst):
     """The unweighted, deterministic acceptor of a graph's source strings."""
     projected = pynini.project(fst, "input").optimize()

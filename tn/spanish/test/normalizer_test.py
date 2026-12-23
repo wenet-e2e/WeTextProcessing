@@ -164,3 +164,16 @@ def test_raw_money_fields(normalizer):
     tokens = parse(normalizer, "$2,20")
     assert len(tokens) == 1 and tokens[0][0] == "money"
     assert "$" in "".join(tokens[0][1].values())
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("1.000.000 €", "un millón de euros"),
+    ("£200.000.000", "doscientos millones de libras"),
+    ("$1.000.000.000", "mil millones de dólares"),
+    ("2.000.000,50 €", "dos millones de euros cincuenta céntimos"),
+    ("1.500.000 €", "un millón quinientos mil euros"),
+    ("-3.000.000 km", "menos tres millones de kilómetros"),
+    ("1.000.000%", "un millón por ciento"),
+])
+def test_round_millions_before_a_noun(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken

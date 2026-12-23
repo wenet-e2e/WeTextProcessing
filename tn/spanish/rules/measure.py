@@ -23,6 +23,7 @@ from tn.spanish.rules.utils import (
     SIGMA,
     data_file,
     data_labels,
+    link_round_millions,
     restrict,
     rewrite,
     strip_cardinal_apocope,
@@ -143,7 +144,7 @@ class Measure(Processor):
                 medio = pynini.union("medio", "medios")
             for numbers_v, number in ((card_one, "singular"), (plural_numbers, "plural")):
                 other_units, por_units = unit_v(gender, number)
-                branches.append(numbers_v + space + other_units)
+                branches.append(link_round_millions(numbers_v) + space + other_units)
                 if por_units is not None:
                     branches.append(before_por(numbers_v) + space + por_units)
             other_units, por_units = unit_v(gender, "fraction")
