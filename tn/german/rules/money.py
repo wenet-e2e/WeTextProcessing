@@ -35,8 +35,8 @@ class Money(Processor):
             currencies.setdefault(symbol, []).append(word.replace("\u00a0", " "))
 
         change_one = pynini.cdrewrite(pynini.cross("eins", "ein"), "[BOS]", "[EOS]", self.VSIGMA)
-        major_number = (cardinal.graph @ change_one).optimize()
-        nonzero_number = ((pynini.closure(self.DIGIT, 1) - "0") @ major_number).optimize()
+        major_number = (cardinal.written_graph @ change_one).optimize()
+        nonzero_number = (pynini.difference(self.VSIGMA, "0") @ major_number).optimize()
         zeros = pynini.closure(pynutil.delete("0"), 1)
         major_amount_t = self.tag_field("integer_part", major_number) + pynini.closure(
             pynutil.delete(",") + pynutil.insert(" ") + self.tag_field("fractional_part", zeros), 0, 1,
@@ -69,7 +69,7 @@ class Money(Processor):
         # The source decimal path accepts >2 significant fractional places, or
         # any supported quantity. Its trailing zeros are removed only without q.
         long_decimal = (
-            pynini.closure(self.DIGIT, 1) + "," + pynini.closure(self.DIGIT, 2)
+            self.input_projection(cardinal.written_graph) + "," + pynini.closure(self.DIGIT, 2)
             + (self.DIGIT - "0") + pynini.closure("0")
         )
         with_quantity = self.VSIGMA + self.ALPHA

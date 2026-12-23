@@ -12,6 +12,7 @@
 import pynini
 from pynini.lib import pynutil
 
+from tn.german.rules.cardinal import ip_address, separated_digits
 from tn.processor import Processor
 from tn.utils import get_abs_path, load_labels
 
@@ -49,7 +50,10 @@ class Electronic(Processor):
         final_period = pynini.cdrewrite(pynini.cross(" punkt", "."), "", "[EOS]", self.VSIGMA)
         self.domain_graph = (domain @ (default + (pynutil.insert(" ") + default).star) @ expand).optimize()
 
-        domain_tagger = self.tag_field("domain", self.domain_graph)
+        # "1.000," and "-1.234,56!" are numbers with punctuation, "192.168.178.1" is a domain.
+        amount = pynini.difference(separated_digits(), ip_address()) + ("," + self.DIGIT.plus).ques
+        number = pynini.accep("-").ques + amount + ("-" + amount).ques + symbol_chars.star
+        domain_tagger = self.tag_field("domain", pynini.difference(domain, number) @ self.domain_graph)
         domain_verbalizer = self.verbalize_field("domain", self.domain_graph)
         email_tagger = self.tag_field("username", self.username_graph) + pynutil.delete("@")
         email_tagger = email_tagger + pynutil.insert(" ") + domain_tagger
