@@ -87,6 +87,18 @@ def test_counted_magnitude(normalizer, source, expected):
     assert [m.input_text for m in result.mappings] == [source]
 
 
+@pytest.mark.parametrize("source,expected", [
+    ("한 시간이", "1시간이"),
+    ("두시간", "2시간"),
+    ("백 시간", "100 h"),
+    ("중요한 시간", "중요한 시간"),
+    ("한 시", "1:00"),
+])
+def test_duration_and_clock_hours(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
 @pytest.mark.parametrize("source,kind,members", [
     ("마이너스십칠", "cardinal", {"negative": "마이너스", "integer": "십칠"}),
     ("이천년유월십일", "date", {"year": "이천", "month": "유", "day": "십"}),
