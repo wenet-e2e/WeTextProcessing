@@ -103,19 +103,32 @@ class Cardinal(Processor):
 
         positive_not_one = ((self.DIGIT - "0") + pynini.closure(self.DIGIT)) - "1"
         pad = pynini.cdrewrite(pynini.closure(pynutil.insert("0")), "[BOS]", "", self.VSIGMA)
-        fix_syntax = pynini.string_map([
-            ("eins tausend", "ein tausend"),
+        thousand_syntax = pynini.cross("eins tausend", "ein tausend")
+        group_syntax = pynini.string_map([
             ("eins millionen", "eine million"),
             ("eins milliarden", "eine milliarde"),
             ("eins billionen", "eine billion"),
             ("eins billiarden", "eine billiarde"),
+            ("eins trillionen", "eine trillion"),
+            ("eins trilliarden", "eine trilliarde"),
         ])
+        # Inside a number a lone group follows "n" or "e" ("zwei milliarden eine million"), and
+        # "tausend" always takes "ein" ("ein hundert ein tausend").
+        inner_syntax = [(group_syntax, pynini.union("n ", "e ")), (thousand_syntax, " ")]
+        if not deterministic:
+            # n-best and ITN still accept the plain "eins".
+            inner_syntax = [
+                (rule | pynutil.add_weight(pynini.project(rule, "input"), 0.0001), left)
+                for rule, left in inner_syntax
+            ]
         self.graph = (
             positive_not_one @ pad @ pynini.closure(self.DIGIT, 24, 24) @ grouped
             @ pynini.cdrewrite(self.DELETE_SPACE, "[BOS]", "", self.VSIGMA)
             @ pynini.cdrewrite(self.DELETE_SPACE, "", "[EOS]", self.VSIGMA)
             @ pynini.cdrewrite(pynini.cross("  ", " "), "", "", self.VSIGMA)
-            @ pynini.cdrewrite(fix_syntax, "[BOS]", "", self.VSIGMA)
+            @ pynini.cdrewrite(thousand_syntax | group_syntax, "[BOS]", "", self.VSIGMA)
+            @ pynini.cdrewrite(*inner_syntax[0], "", self.VSIGMA)
+            @ pynini.cdrewrite(*inner_syntax[1], "", self.VSIGMA)
             | zero | pynini.cross("1", "eins")
         ).optimize()
         self.hundreds = (

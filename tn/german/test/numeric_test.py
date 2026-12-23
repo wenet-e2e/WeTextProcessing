@@ -42,6 +42,10 @@ def test_rule_modules_exist(name):
 @pytest.mark.parametrize("deterministic", [True, False])
 @pytest.mark.parametrize("name,written,spoken,members", [
     ("cardinal", "-123", "minus ein hundert drei und zwanzig", {"negative": "-", "integer": "123"}),
+    ("cardinal", "1001000", "eine million ein tausend", {"integer": "1001000"}),
+    ("cardinal", "2001001000", "zwei milliarden eine million ein tausend", {"integer": "2001001000"}),
+    ("cardinal", "1000000000000000000", "eine trillion", {"integer": "1000000000000000000"}),
+    ("cardinal", "201000", "zwei hundert ein tausend", {"integer": "201000"}),
     ("cardinal", "1000000", "eine million", {"integer": "1000000"}),
     ("cardinal", "-12.000", "minus zwölf tausend", {"negative": "-", "integer": "12.000"}),
     ("decimal", "-60,2400", "minus sechzig komma zwei vier null null",
