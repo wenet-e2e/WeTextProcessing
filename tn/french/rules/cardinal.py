@@ -81,16 +81,18 @@ class Cardinal(Processor):
             | (one_thousand | other_thousands) + space + self.hundreds
         )
 
+        # Exactly three digits, or 20 087 000 could be read as 2 0087000.
+        group = separator + self.DIGIT**3
         to_hundreds_no_one = digits_no_one | self.double_digits | self.hundreds
         to_thousands_no_one = to_hundreds_no_one | thousands
         lower = space + (to_thousands_no_one | pynini.cross("1", "et un"))
-        millions_components = pynini.closure(separator + pynini.closure(self.DIGIT, 3), 2)
+        millions_components = group**2
         millions = (one + space + insert("million") | to_hundreds_no_one + space + insert("millions")) + (
             millions_components @ (pynini.closure(delete("0"), 0, 6) + lower.ques))
 
         to_millions_no_one = to_thousands_no_one | millions
         lower = space + (to_millions_no_one | pynini.cross("1", "et un"))
-        billions_components = pynini.closure(separator + pynini.closure(self.DIGIT, 3), 3)
+        billions_components = group**3
         billions = (one + space + insert("milliard") | to_hundreds_no_one + space + insert("milliards")) + (
             billions_components @ (pynini.closure(delete("0"), 0, 9) + lower.ques))
 
