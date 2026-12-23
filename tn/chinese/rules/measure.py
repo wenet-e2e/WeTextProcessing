@@ -43,15 +43,17 @@ class Measure(Processor):
         number = strip_comma @ number
         # 第2名, 第2次: an ordinal keeps 二
         ordinal = accep("第") + rmspace + number + rmspace + units
-        number @= self.build_rule(cross("二", "两"), union("[BOS]", "[BOS]约", "[BOS]人均"), "[EOS]")
+        number_prefix = union("[BOS]", "[BOS]约", "[BOS]人均", "[BOS]约人均")
+        number @= self.build_rule(cross("二", "两"), number_prefix, "[EOS]")
         # 1-11个，1个-11个
         prefix = number + (rmspace + units).ques + to
         measure = prefix.ques + number + rmspace + units | ordinal
 
         # 2月, 2号, 2日 (dates), 2两, 2次方 keep 二
+        range_prefix = union("到", "到约", "到人均", "到约人均")
         for unit in ["两", "月", "号", "日", "次方"]:
-            measure @= self.build_rule(cross("两" + unit, "二" + unit), l="[BOS]")
-            measure @= self.build_rule(cross("到两" + unit, "到二" + unit), r="[EOS]")
+            measure @= self.build_rule(cross("两" + unit, "二" + unit), l=number_prefix)
+            measure @= self.build_rule(cross("两" + unit, "二" + unit), l=range_prefix, r="[EOS]")
 
         # xxxx年, xxxx-xxxx年
         digits = self.cardinal.digits
