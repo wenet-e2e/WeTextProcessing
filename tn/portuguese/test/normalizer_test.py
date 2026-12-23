@@ -129,6 +129,19 @@ def test_additional_semantics(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
 
 
+@pytest.mark.parametrize("written, spoken", [
+    ("1 t", "uma tonelada"),
+    ("200 t", "duzentas toneladas"),
+    ("22 mph", "vinte e duas milhas por hora"),
+    ("1 rpm", "uma rotação por minuto"),
+    ("-2 cal", "menos duas calorias"),
+    ("2.000 kcal", "duas mil quilocalorias"),
+    ("2 kWh", "dois quilowatts hora"),
+])
+def test_unit_gender(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+
+
 def test_escaped_word_round_trips(normalizer):
     written = 'caminho\\a"b'
     parser = normalizer.token_parser()
