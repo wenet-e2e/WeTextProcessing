@@ -144,6 +144,18 @@ def test_raw_clock_fields(normalizer):
     assert [token.members for token in parser.tokens] == [{"hours": "02", "minutes": "03", "seconds": "01"}]
 
 
+@pytest.mark.parametrize("written,spoken", [
+    ("Es kostet 10,50 €, nicht 12 €.", "Es kostet zehn euro fünfzig cent , nicht zwölf euro ."),
+    ("10 € 50", "zehn euro fünfzig"),
+    ("5 dm", "fünf dezimeter"),
+    ("12.99 €", "zwölf euro neun und neunzig cent"),
+    ("€1.50", "ein euro fünfzig cent"),
+    ("2.5 millionen €", "zwei komma fünf millionen euro"),
+])
+def test_currency_after_the_amount(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+
+
 def test_whitelist_modes(normalizer, nondeterministic):
     assert normalizer.normalize("dr.") == "dr."
     assert nondeterministic.normalize("dr.") == "doktor"

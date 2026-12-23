@@ -84,8 +84,7 @@ class Money(Processor):
         quantity_v = (
             self.verbalize_field("quantity", decimal.quantity_graph, leading_space=True)
         )
-        sign_v = pynini.closure(self.verbalize_field("negative", cardinal.sign) + pynutil.delete(" "), 0, 1)
-        decimal_quantity_v = sign_v + self.verbalize_field("integer_part", decimal.integer_graph) + (
+        decimal_quantity_v = self.verbalize_field("integer_part", decimal.integer_graph) + (
             pynutil.insert(" ") + quantity_v
             | pynutil.insert(" komma ")
             + self.verbalize_field("fractional_part", decimal.fractional_graph, leading_space=True)
@@ -93,10 +92,28 @@ class Money(Processor):
         )
         decimal_amount_v = (decimal_no_quantity_v | decimal_quantity_v).optimize()
 
+        # Without a name for the minor unit, an amount below one is a decimal: "0,5 ¥".
+        below_one = "0," + pynini.difference(self.DIGIT ** (1, 2), pynini.closure("0", 1))
+        below_one_t = below_one @ decimal.fields_tagger
+        below_one_v = (
+            self.verbalize_field("integer_part", pynini.accep("0") @ decimal.integer_graph) + pynutil.insert(" komma ")
+            + self.verbalize_field("fractional_part", decimal.fractional_graph, leading_space=True)
+        )
+
+        # "12.99 €" is the same amount as "12,99 €". Three digits after the point are thousands.
+        fraction = pynini.difference(pynini.closure(self.DIGIT, 1), self.DIGIT ** 3)
+        point = pynini.closure(self.DIGIT, 1) + pynini.cross(".", ",") + fraction + (pynini.accep(" ") + self.VSIGMA).ques
+        written = (self.VSIGMA | point).optimize()
+
+        # A sign is read before every amount, but only "-5 €" is tagged with it, "-€5" is not.
+        sign_t = self.tag_field("negative", cardinal.sign) + pynutil.insert(" ")
+        sign_v = pynini.closure(self.verbalize_field("negative", cardinal.sign) + pynutil.delete(" "), 0, 1)
+        unsigned = pynini.difference(self.VSIGMA, "-" + self.VSIGMA)
+
         taggers = []
         verbalizers = []
         for symbol, words in currencies.items():
-            currency_t = self.tag_field("currency", pynini.accep(symbol)) + pynutil.insert(" ")
+            currency_t = self.tag_field("currency", pynini.accep(symbol))
             currency_v = self.verbalize_field("currency", pynutil.delete(symbol), leading_space=True)
             # Raw fields collapse equal-cost source tags. Stabilize their order
             # by TSV row, without dropping any alternate currency readings.
@@ -111,20 +128,20 @@ class Money(Processor):
             def kind_v(kind):
                 return pynutil.delete('kind: "' + kind + '" ')
 
-            taggers.extend([
-                currency_t + kind_t("major") + major_amount_t,
-                currency_t + kind_t("decimal") + decimal_amount_t,
-                pynutil.add_weight(currency_t + kind_t("minor_bare") + bare_amount_t, 0.0001),
-            ])
+            amounts = [
+                ("major", major_amount_t),
+                ("decimal", decimal_amount_t),
+                ("minor_bare", pynutil.add_weight(bare_amount_t, 0.0001)),
+            ]
             verbalizers.extend([
-                kind_v("major") + major_amount_v + pynutil.insert(" ") + pynutil.insert(major_word) + currency_v,
-                kind_v("decimal") + decimal_amount_v + pynutil.insert(" ") + pynutil.insert(major_word) + currency_v,
-                kind_v("minor_bare") + self.verbalize_field("integer_part", nonzero_number)
+                kind_v("major") + sign_v + major_amount_v + pynutil.insert(" ") + pynutil.insert(major_word) + currency_v,
+                kind_v("decimal") + sign_v + decimal_amount_v + pynutil.insert(" ") + pynutil.insert(major_word) + currency_v,
+                kind_v("minor_bare") + sign_v + self.verbalize_field("integer_part", nonzero_number)
                 + pynutil.insert(" ") + pynutil.insert(major_word) + pynutil.insert(" ")
                 + self.verbalize_field("fractional_part", cents_number, leading_space=True) + currency_v,
             ])
             if symbol in minor_singular and symbol in minor_plural:
-                taggers.append(currency_t + kind_t("minor") + minor_amount_t)
+                amounts.append(("minor", minor_amount_t))
                 minor_v = (
                     self.verbalize_field("fractional_part", cents_one, leading_space=True)
                     + pynutil.insert(" " + minor_singular[symbol])
@@ -132,13 +149,29 @@ class Money(Processor):
                     + pynutil.insert(" " + minor_plural[symbol])
                 )
                 verbalizers.append(
-                    kind_v("minor") + (
+                    kind_v("minor") + sign_v + (
                         self.verbalize_field("integer_part", nonzero_number) + pynutil.insert(" ")
                         + pynutil.insert(major_word) + pynutil.insert(" ")
                         + pynini.closure(pynutil.insert("und "), 0, 1) + minor_v
                         | self.verbalize_field("integer_part", pynutil.delete("0")) + minor_v
                     ) + currency_v
                 )
+            else:
+                amounts.append(("decimal", below_one_t))
+                verbalizers.append(
+                    kind_v("decimal") + sign_v + below_one_v + pynutil.insert(" ") + pynutil.insert(major_word) + currency_v
+                )
+            for kind, amount_t in amounts:
+                amount_t = written @ amount_t
+                taggers.append(currency_t + pynutil.insert(" ") + kind_t(kind) + amount_t)
+                if symbol.isalpha():
+                    # "5 sek" can also be seconds and "5 dm" decimetres.
+                    continue
+                taggers.append(
+                    kind_t(kind) + sign_t.ques + (unsigned @ amount_t)
+                    + pynutil.delete(" ").ques + pynutil.insert(" ") + currency_t
+                )
+                taggers.append(pynutil.add_weight(currency_t + pynini.accep(" ") + kind_t(kind) + amount_t, 0.0001))
 
         self.tagger = self.add_tokens(pynini.union(*taggers))
         self.verbalizer = self.delete_tokens(pynini.union(*verbalizers))
