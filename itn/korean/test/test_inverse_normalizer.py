@@ -152,10 +152,23 @@ def test_escaping_and_multibyte_offsets(normalizer):
     assert parser.tokens[0].members["value"] == '한글\\경로"{x}'
 
 
-def test_preserve_daero(normalizer):
-    source = "원하는 대로"
+@pytest.mark.parametrize("source", [
+    "원하는 대로",
+    "말한 대로",
+    "약속한 대로",
+    "말한 대로부터",
+])
+def test_preserve_daero(normalizer, source):
     assert normalizer.normalize(source) == source
     assert normalizer.normalize_with_mapping(source).output_text == source
+
+
+@pytest.mark.parametrize("source, expected", [
+    ("차 한 대가 있다", "차 1대가 있다"),
+    ("한 대", "1대"),
+])
+def test_dae_counter_kept(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
 
 
 def test_zero_is_three_tokens(normalizer):
