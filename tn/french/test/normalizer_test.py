@@ -133,6 +133,19 @@ def test_additional_semantics(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
 
 
+@pytest.mark.parametrize("written, spoken", [
+    ("19e", "dix-neuvième"),
+    ("24e", "vingt-quatrième"),
+    ("le 25ème jour", "le vingt-cinquième jour"),
+    ("80e", "quatre-vingtième"),
+    ("99e", "quatre-vingt-dix-neuvième"),
+    ("2 000 000e", "deux millionième"),
+    ("3/24", "trois vingt-quatrièmes"),
+])
+def test_ordinal_root_of_the_last_word(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+
+
 @pytest.mark.parametrize("written", ["99h99", "15h60", "15h61"])
 def test_invalid_time_falls_back_to_word(normalizer, written):
     parser = normalizer.token_parser()

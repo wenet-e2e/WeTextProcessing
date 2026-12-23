@@ -32,9 +32,9 @@ class Ordinal(Processor):
         irregular = pynini.string_file(get_abs_path("french/data/ordinals/irregular_numbers.tsv"))
 
         # ``combine`` joins the spelled-out number with the spoken suffix. The
-        # final word may change its root ("quatre" + "ième" -> "quatrième").
+        # final word may change its root ("vingt-quatre" + "ième" -> "vingt-quatrième").
         words = self.NOT_QUOTE.plus
-        prefix = (words + " ").star
+        prefix = (words + pynini.union(" ", "-")).star
         exceptions = (prefix + self.input_projection(irregular) | "un").optimize()
         spoken_suffixes = self.suffixes.copy().project("output").optimize()
         regular = pynini.difference(words, exceptions) + spoken_suffixes
