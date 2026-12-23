@@ -72,7 +72,7 @@ class Money(Processor):
         self.minor_plural_amount = (self.minor_digits @ two_to_ten @ number).optimize()
         self.minor_singular_amount = (self.minor_digits @ (self.DIGIT.plus - two_to_ten) @ number).optimize()
         self.minor_amount = (self.minor_digits @ number).optimize()
-        self.zeros = pynini.accep("0").plus.optimize()
+        self.zeros = pynini.union("0", "00").optimize()
 
     def minor(self, symbol):
         """Fractional readings for one major currency; None if it has no minor unit."""
@@ -89,7 +89,8 @@ class Money(Processor):
         locals_ = pynini.union(*[written(symbol) for symbol in self.locals])
         currency = self.tag_field("currency_maj", majors) + insert(" ")
         fractional = delete(".") + insert(" ") + self.tag_field("fractional_part", self.minor_digits)
-        zeros = delete(".") + insert(" ") + self.tag_field("fractional_part", self.zeros)
+        # Prefer full fractions over partial ".0"/".00" prefixes on longer fractions.
+        zeros = add_weight(delete(".") + insert(" ") + self.tag_field("fractional_part", self.zeros), 2)
         prefix = self.tag_field("integer_part", self.integer) + zeros.ques
         prefix |= self.tag_field("integer_part", self.integer) + fractional
         cents = []
