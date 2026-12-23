@@ -61,6 +61,14 @@ def test_source_measure(deterministic, spoken, written):
     ("money", "€-1,20 millionen", "minus eins komma zwei null millionen euro",
      {"currency": "€", "kind": "decimal", "negative": "-", "integer_part": "1",
       "fractional_part": "20", "quantity": "millionen"}),
+    ("money", "5 €", "fünf euro", {"kind": "major", "integer_part": "5", "currency": "€"}),
+    ("money", "-10,50€", "minus zehn euro fünfzig cent",
+     {"kind": "minor", "negative": "-", "integer_part": "10", "fractional_part": "50", "currency": "€"}),
+    ("money", "2,5 millionen $", "zwei komma fünf millionen dollar",
+     {"kind": "decimal", "integer_part": "2", "fractional_part": "5", "quantity": "millionen", "currency": "$"}),
+    ("money", "£ 1", "ein pfund", {"currency": "£", "kind": "major", "integer_part": "1"}),
+    ("money", "0,5 ¥", "null komma fünf yen",
+     {"kind": "decimal", "integer_part": "0", "fractional_part": "5", "currency": "¥"}),
     ("measure", "-1 h", "minus ein stunde", {"kind": "unit", "negative": "-", "integer": "1", "units": "h"}),
     ("measure", "a-8", "a acht", {"kind": "alpha", "prefix": "a", "integer": "8"}),
     ("measure", "8-a", "acht a", {"kind": "alpha", "integer": "8", "units": "a"}),
@@ -148,6 +156,7 @@ def test_bare_unit_semantic_api(attribute, written, spoken):
 
 @pytest.mark.parametrize("name,written", [
     ("money", "€-2"), ("money", "-€2"), ("money", "€2,"), ("money", "€0,00x"),
+    ("money", "5 sek"), ("money", "sek 5"),
     ("measure", "a--8"), ("measure", "-8-a"), ("measure", "8/"), ("measure", "2  kg"),
 ])
 def test_source_unsupported_inputs(name, written):
