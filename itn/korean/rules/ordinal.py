@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from pynini import cross, difference, string_file, union
+from pynini import accep, cross, difference, string_file, union
 from pynini.lib.pynutil import delete, insert
 
 from itn.korean.rules.utils import josa_graph
@@ -40,11 +40,19 @@ class Ordinal(Processor):
         written = self.DIGIT.plus + union("만", "억", "조", "경")
         counting = (digit | tens | twenties | thirties | over_40 | written).optimize()
         counter = string_file(get_abs_path("korean/data/ordinals/counter_suffix.tsv"))
-        counted = self.tag_field("integer", counting) + self.DELETE_SPACE + insert(" ")
-        counted += self.tag_field("counter", counter)
-        counted += (self.DELETE_SPACE + insert(" ") + self.tag_field("suffix", josa_graph())).ques
+        # Keep 대로 (e.g. 말한 대로) from being read as counter 대 plus a 로-initial suffix.
+        suffix = josa_graph()
+        suffix_no_ro = difference(suffix, union("로", "로부터", "로까지")).optimize()
+
+        def counted_branch(counter_graph, suffix_graph):
+            branch = self.tag_field("integer", counting) + self.DELETE_SPACE + insert(" ")
+            branch += self.tag_field("counter", counter_graph)
+            branch += (self.DELETE_SPACE + insert(" ") + self.tag_field("suffix", suffix_graph)).ques
+            return branch
+
+        counted = counted_branch(counter - accep("대"), suffix) | counted_branch(accep("대"), suffix_no_ro)
         self.tagger = self.add_tokens(self.tag_field("integer", ordinal) | counted)
         counted_out = self.verbalize_field("integer", counting) + delete(" ")
         counted_out += self.verbalize_field("counter", counter)
-        counted_out += (delete(" ") + self.verbalize_field("suffix", josa_graph())).ques
+        counted_out += (delete(" ") + self.verbalize_field("suffix", suffix)).ques
         self.verbalizer = self.delete_tokens(self.verbalize_field("integer", ordinal) | counted_out)
