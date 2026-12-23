@@ -152,6 +152,12 @@ def test_escaping_and_multibyte_offsets(normalizer):
     assert parser.tokens[0].members["value"] == '한글\\경로"{x}'
 
 
+def test_preserve_daero(normalizer):
+    source = "원하는 대로"
+    assert normalizer.normalize(source) == source
+    assert normalizer.normalize_with_mapping(source).output_text == source
+
+
 def test_zero_is_three_tokens(normalizer):
     parser = normalizer.token_parser()
     parser.parse(normalizer.tag("영영영"))
