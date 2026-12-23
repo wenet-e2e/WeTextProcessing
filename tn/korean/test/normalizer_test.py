@@ -177,6 +177,12 @@ def test_weekday_context(normalizer, written, spoken):
     assert normalizer.normalize_with_mapping(written).output_text == spoken
 
 
+@pytest.mark.parametrize("written", ["46㎞", "46km"])
+def test_kilometer_spellings(normalizer, written):
+    assert normalizer.normalize(written) == "사십육 킬로미터"
+    assert normalizer.normalize_with_mapping(written).output_text == "사십육 킬로미터"
+
+
 @pytest.mark.parametrize("written, spoken", [
     ("0.25%p", "영점이오 퍼센트포인트"),
     ("0.25%", "영점이오 퍼센트"),
