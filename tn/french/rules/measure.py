@@ -19,6 +19,8 @@ from pynini.lib.pynutil import delete, insert
 from tn.french.rules.utils import load_pairs, ranked_map
 from tn.processor import Processor
 
+FEMININE_UNITS = ("calorie", "heure", "livre", "minute", "seconde")
+
 
 def pluralize(name, suppletive):
     """Pluralizes French units, including compound and metric unit names."""
@@ -68,8 +70,8 @@ class Measure(Processor):
         # French units stay singular for magnitudes below two, including decimals.
         small = pynini.union("0", "1")
         large = self.VSIGMA - small
-        one = self.verbalize_field("integer", small @ cardinal.graph)
-        many = self.verbalize_field("integer", large @ cardinal.graph)
+        feminine = self.VSIGMA + pynini.union(*FEMININE_UNITS) + pynini.accep("s").ques
+        masculine = self.VSIGMA - feminine
 
         def fractional(integer):
             graph = self.verbalize_field("integer_part", integer @ decimal.integer) + insert(" virgule ")
@@ -78,6 +80,12 @@ class Measure(Processor):
         def units_verb(graph):
             return insert(" ") + self.verbalize_field("units", graph, leading_space=True)
 
-        verbalizer = ((one | fractional(small)) + units_verb(self.singular_units) |
-                      (many | fractional(large)) + units_verb(self.plural_units))
+        verbalizer = fractional(small) + units_verb(self.singular_units)
+        verbalizer |= fractional(large) + units_verb(self.plural_units)
+        # "1 km" -> "un kilomètre", "1 h" -> "une heure", "21 min" -> "vingt et une minutes".
+        for gender, number in ((masculine, cardinal.graph), (feminine, cardinal.feminine)):
+            one = self.verbalize_field("integer", small @ number)
+            many = self.verbalize_field("integer", large @ number)
+            verbalizer |= one + units_verb((singular @ gender) + denominator.ques)
+            verbalizer |= many + units_verb((plural @ gender) + denominator.ques)
         self.verbalizer = self.delete_tokens(sign_verb + verbalizer)
