@@ -26,9 +26,9 @@ TOKEN_ORDER = {"money": ["integer_part", "fractional_part", "quantity", "currenc
 class Money(Processor):
     """Raw amounts and currency symbols, e.g. R$ 12,05 -> doze reais e cinco centavos.
 
-    Without a quantity, one- or two-digit non-zero cents are read as minor
-    units and every other fraction as a decimal. Amounts ending in a scale
-    word take "de": R$ 1000000 -> um milhão de reais.
+    Without a quantity, one- or two-digit cents are read as minor units, or
+    not at all when they are zero, and every other fraction as a decimal.
+    Amounts ending in a scale word take "de": R$ 1000000 -> um milhão de reais.
     """
 
     def __init__(self, cardinal, decimal):
@@ -52,15 +52,16 @@ class Money(Processor):
         cent_one = pynini.accep("01") @ cents
         cent_other = pynini.difference(self.VSIGMA, "01") @ cents
         fractional = decimal.fractional_graph
-        fraction_decimal = pynini.difference(self.VSIGMA, self.input_projection(cents)) @ fractional
+        zero_cents = pynini.union("0", "00")
+        fraction_decimal = pynini.difference(self.VSIGMA, self.input_projection(cents) | zero_cents) @ fractional
 
         number = cardinal.graph
         scale_words = pynini.union(*cardinal.scale_words)
         ends_scale = self.VSIGMA + " " + scale_words
         one = pynini.accep("1") @ number
-        other = pynini.difference(self.VSIGMA, "1") @ number
-        other_de = (other @ ends_scale) + insert(" de")
-        other_plain = other @ pynini.difference(self.VSIGMA, ends_scale)
+        other_decimal = pynini.difference(self.VSIGMA, "1") @ number
+        other_de = (other_decimal @ ends_scale) + insert(" de")
+        other_plain = other_decimal @ pynini.difference(self.VSIGMA, ends_scale)
         other = (other_de | other_plain).optimize()
         positive = (pynini.difference(self.VSIGMA, "0") @ other).optimize()
         quantity = decimal.quantity_graph
@@ -91,12 +92,12 @@ class Money(Processor):
         comma = insert(" " + decimal.separator + " ")
         quantity_v = insert(" ") + self.verbalize_field("quantity", quantity, leading_space=True)
         graphs = [
-            # R$ 1 -> um real; R$ 1000000 -> um milhão de reais
-            integer(one) + insert(" ") + currency(singular),
-            integer(other) + insert(" ") + currency(plural),
+            # R$ 1,00 -> um real; R$ 1000000 -> um milhão de reais
+            integer(one) + fraction(delete(zero_cents)).ques + insert(" ") + currency(singular),
+            integer(other) + fraction(delete(zero_cents)).ques + insert(" ") + currency(plural),
             # R$ 1,234 -> um vírgula dois três quatro real
             integer(one) + comma + fraction(fraction_decimal) + insert(" ") + currency(singular),
-            integer(other) + comma + fraction(fraction_decimal) + insert(" ") + currency(plural),
+            integer(other_decimal) + comma + fraction(fraction_decimal) + insert(" ") + currency(plural),
             # R$ 1,5 milhões -> um vírgula cinco milhões de reais
             integer(number) + (comma + fraction(fractional)).ques + quantity_v + insert(" ") + currency(plural),
         ]
