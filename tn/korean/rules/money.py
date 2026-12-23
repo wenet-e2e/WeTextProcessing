@@ -34,7 +34,7 @@ class Money(Processor):
         number = ((plain | grouped) @ cardinal.graph).optimize()
         scale = pynini.union("만", "억", "조")
         amount = (number | number + scale).optimize()
-        minor = (self.DIGIT**2 @ cardinal.graph).optimize()
+        minor = self.DIGIT**2
 
         currency_prefix = pynini.string_file(get_abs_path("korean/data/money/currency_major.tsv"))
         currency_suffix = currency_prefix.copy().project("output").optimize()
@@ -55,6 +55,6 @@ class Money(Processor):
         other_reading = integer + insert(" ")
         other_reading += self.verbalize_field("currency_maj", other, leading_space=True)
         # NeMo intentionally discards the two-digit minor amount for all currencies.
-        minor_drop = self.verbalize_field("minor_part", delete(self.input_projection(minor)), leading_space=True)
+        minor_drop = self.verbalize_field("minor_part", delete(minor), leading_space=True)
         self.verbalizer = self.delete_tokens(
             (won_reading | add_weight(other_reading, 0.5)) + minor_drop.ques)

@@ -67,6 +67,10 @@ def test_prefix_currency_is_read_after_amount(money):
     ("₩1만", "일만원"),
     ("₩10.25", "십원"),
     ("$10.25", "십 달러"),
+    ("₩10.00", "십원"),
+    ("$1,000.00", "천 달러"),
+    ("$10.05", "십 달러"),
+    ("10.00달러", "십 달러"),
     ("$ 0", "영 달러"),
     ("US$ 1,234,567", "백이십삼만사천오백육십칠 달러"),
     ("$ 30억", "삼십억 달러"),
@@ -80,10 +84,11 @@ def test_normalize_matches_mapping(money, written, spoken):
     assert money.normalize_with_mapping(written).output_text == spoken
 
 
-def test_minor_part_keeps_original_digits(money):
-    token = parse(money, "₩10.25")
+@pytest.mark.parametrize("minor", ["25", "05", "00"])
+def test_minor_part_keeps_original_digits(money, minor):
+    token = parse(money, "₩10." + minor)
     assert token.order == ["currency_maj", "integer_part", "minor_part"]
-    assert token.members == {"currency_maj": "₩", "integer_part": "10", "minor_part": "25"}
+    assert token.members == {"currency_maj": "₩", "integer_part": "10", "minor_part": minor}
 
 
 @pytest.mark.parametrize("written", ["₩1,00", "₩01", "₩", "₩10.2"])
