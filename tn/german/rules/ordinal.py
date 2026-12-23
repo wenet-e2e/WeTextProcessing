@@ -34,7 +34,7 @@ class Ordinal(Processor):
             pynini.closure(self.stem, 0, 1) + pynutil.insert(endings, weight=0.01),
             "", "[EOS]", self.VSIGMA,
         ).optimize()
-        self.graph = (cardinal.graph @ self.suffix).optimize()
+        self.graph = (cardinal.bare_graph @ self.suffix).optimize()
         written_suffix = pynutil.delete(".") | pynutil.add_weight(pynutil.delete(endings), 0.0001)
         self.tagger = self.add_tokens(
             self.tag_field("integer", self.graph) + pynutil.insert(" ")

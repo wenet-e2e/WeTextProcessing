@@ -25,7 +25,7 @@ class Decimal(Processor):
     def __init__(self, cardinal, deterministic=True):
         super().__init__("decimal", token_orders=TOKEN_ORDER)
         self.deterministic = deterministic
-        self.integer_graph = cardinal.graph
+        self.integer_graph = cardinal.written_graph
         digit = (
             pynini.string_file(get_abs_path("german/data/numbers/digit.tsv")).invert()
             | pynini.string_file(get_abs_path("german/data/numbers/zero.tsv")).invert()

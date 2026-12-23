@@ -12,13 +12,24 @@
 from collections import defaultdict
 
 import pynini
-from pynini.lib import pynutil
+from pynini.lib import byte, pynutil
 
 from tn.processor import Processor
 from tn.utils import get_abs_path, load_labels
 
 
 TOKEN_ORDER = {}
+
+
+def separated_digits():
+    """Accept digits with a "." between the thousands, such as "1.000" and "12.345.678"."""
+    return (byte.DIGIT - "0") + pynini.closure(byte.DIGIT, 0, 2) + ("." + byte.DIGIT ** 3).plus
+
+
+def ip_address():
+    """Accept the IP addresses that look like such a number, for example "192.168.178.100"."""
+    octet = pynini.union(*[str(number) for number in range(100, 256)])
+    return (byte.DIGIT - "0") + pynini.closure(byte.DIGIT, 0, 2) + ("." + octet) ** 3
 
 
 def _compound_tens():
@@ -112,9 +123,14 @@ class Cardinal(Processor):
             | pynini.cross("1", "eins")
         ).optimize()
         self.two_digits = (pynini.closure(self.DIGIT, 1, 2) @ self.hundreds).optimize()
+        # The separators stay out of `graph`, because the German ITN inverts that one.
+        delete_separators = pynini.cdrewrite(pynutil.delete("."), "", "", self.VSIGMA)
+        self.written_graph = (self.graph | separated_digits() @ delete_separators @ self.graph).optimize()
+        # Without a unit or a currency, "192.168.178.100" is an IP address.
+        self.bare_graph = (pynini.difference(self.VSIGMA, ip_address()) @ self.written_graph).optimize()
         self.sign = pynini.cross("-", "minus ")
 
         sign_tagger = pynini.closure(self.tag_field("negative", self.sign) + pynutil.insert(" "), 0, 1)
         sign_verbalizer = pynini.closure(self.verbalize_field("negative", self.sign) + pynutil.delete(" "), 0, 1)
-        self.tagger = self.add_tokens(sign_tagger + self.tag_field("integer", self.graph))
-        self.verbalizer = self.delete_tokens(sign_verbalizer + self.verbalize_field("integer", self.graph))
+        self.tagger = self.add_tokens(sign_tagger + self.tag_field("integer", self.bare_graph))
+        self.verbalizer = self.delete_tokens(sign_verbalizer + self.verbalize_field("integer", self.bare_graph))

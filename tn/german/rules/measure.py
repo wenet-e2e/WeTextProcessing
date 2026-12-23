@@ -61,7 +61,7 @@ class Measure(Processor):
         sign_v = pynini.closure(self.verbalize_field("negative", cardinal.sign) + pynutil.delete(" "), 0, 1)
         change_one = pynini.cdrewrite(pynini.cross("eins", "ein"), "[BOS]", "[EOS]", self.VSIGMA)
         cardinal_one = (pynini.accep("1") @ cardinal.graph @ change_one).optimize()
-        cardinal_other = ((pynini.closure(self.DIGIT, 1) - "1") @ cardinal.graph).optimize()
+        cardinal_other = (pynini.difference(self.VSIGMA, "1") @ cardinal.written_graph).optimize()
         one_t = sign_t + self.tag_field("integer", cardinal_one)
         other_t = sign_t + self.tag_field("integer", cardinal_other)
         one_v = sign_v + self.verbalize_field("integer", cardinal_one)
@@ -95,8 +95,8 @@ class Measure(Processor):
                 )
             )
         ).optimize()
-        bare_number_t = self.tag_field("integer", cardinal.graph) | unsigned_decimal_t
-        bare_number_v = self.verbalize_field("integer", cardinal.graph) | unsigned_decimal_v
+        bare_number_t = self.tag_field("integer", cardinal.written_graph) | unsigned_decimal_t
+        bare_number_v = self.verbalize_field("integer", cardinal.written_graph) | unsigned_decimal_v
         alpha = pynini.closure(self.ALPHA, 1)
         suffix_t = bare_number_t + pynutil.delete("-") + pynutil.insert(" ") + self.tag_field("units", alpha)
         prefix_t = self.tag_field("prefix", alpha) + pynutil.delete("-") + pynutil.insert(" ") + bare_number_t
