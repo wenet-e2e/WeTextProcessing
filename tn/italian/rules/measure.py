@@ -61,7 +61,15 @@ class Measure(Processor):
         units_tag = delete(" ").ques + insert(" ") + self.tag_field("units", units_graph)
         self.tagger = self.add_tokens(sign_tag + (integer_tag | decimal_tag) + units_tag)
 
-        one = self.verbalize_field("integer", pynini.cross("1", "un"))
+        # "1 m" -> "un metro", "1 lb" -> "una libbra", "1 h" -> "un'ora".
+        elided = pynini.accep("ora")
+        feminine = pynini.union("caloria", "chilocaloria", "libbra")
+        masculine = self.VSIGMA - feminine - elided
+        one = pynini.union(*[
+            self.verbalize_field("integer", pynini.cross("1", article))
+            + self.verbalize_field("units", (singular @ names) + denominator.ques, leading_space=True)
+            for article, names in (("un ", masculine), ("una ", feminine), ("un'", elided))
+        ])
         many = self.verbalize_field("integer", (self.VSIGMA - "1") @ cardinal.graph)
         fractional = self.verbalize_field("integer_part", decimal.integer) + insert(" virgola")
         fractional += insert(" ") + self.verbalize_field("fractional_part", decimal.fractional, leading_space=True)
@@ -69,5 +77,5 @@ class Measure(Processor):
         def units_verb(graph):
             return insert(" ") + self.verbalize_field("units", graph, leading_space=True)
 
-        verbalizer = one + units_verb(self.singular_units) | (many | fractional) + units_verb(self.plural_units)
+        verbalizer = one | (many | fractional) + units_verb(self.plural_units)
         self.verbalizer = self.delete_tokens(sign_verb + verbalizer)
