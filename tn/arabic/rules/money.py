@@ -89,9 +89,8 @@ class Money(Processor):
         locals_ = pynini.union(*[written(symbol) for symbol in self.locals])
         currency = self.tag_field("currency_maj", majors) + insert(" ")
         fractional = delete(".") + insert(" ") + self.tag_field("fractional_part", self.minor_digits)
-        prefix = self.tag_field("integer_part", self.integer_not_one)
         zeros = delete(".") + insert(" ") + self.tag_field("fractional_part", self.zeros)
-        prefix |= self.tag_field("integer_part", pynini.accep("1")) + zeros.ques
+        prefix = self.tag_field("integer_part", self.integer) + zeros.ques
         prefix |= self.tag_field("integer_part", self.integer) + fractional
         cents = []
         for symbol in self.majors:
@@ -111,10 +110,10 @@ class Money(Processor):
             currency = self.verbalize_field("currency_maj", pynini.cross(written(symbol), name), True)
             delete_currency = self.verbalize_field("currency_maj", delete(written(symbol)), True)
             integer = self.verbalize_field("integer_part", self.integer)
-            plain = self.verbalize_field("integer_part", self.integer_not_one) + insert(" ") + currency
+            zeros = self.verbalize_field("fractional_part", delete(self.zeros), True).ques
+            plain = self.verbalize_field("integer_part", self.integer_not_one) + insert(" ") + currency + zeros
             # "$1" and "$1.00" put the currency first: دولار واحد.
-            one = self.verbalize_field("integer_part", delete("1")) + currency + insert(" واحد")
-            one += self.verbalize_field("fractional_part", delete(self.zeros), True).ques
+            one = self.verbalize_field("integer_part", delete("1")) + currency + insert(" واحد") + zeros
             fractional = add_weight(self.minor_amount, 0.0001)
             minor = self.minor(symbol)
             if minor is not None:
