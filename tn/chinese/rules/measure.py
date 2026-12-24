@@ -43,6 +43,11 @@ class Measure(Processor):
         number = strip_comma @ number
         # 第2名, 第2次: an ordinal keeps 二
         ordinal = accep("第") + rmspace + number + rmspace + units
+        # 第2-3名, 第2-3章, 第2名-第3名: both ends are ordinals. Longer numbers are more
+        # likely years (第2024-2025赛季) and are left to the other rules.
+        rank = accep("第") + rmspace + (self.DIGIT**(1, 3) @ number) + rmspace
+        ordinal |= rank + units.ques + rmspace + to + rmspace + accep("第").ques + rmspace + (self.DIGIT**(1, 3) @ number) + (
+            rmspace + units).ques
         number_prefix = union("[BOS]", "[BOS]约", "[BOS]人均", "[BOS]约人均")
         number @= self.build_rule(cross("二", "两"), number_prefix, "[EOS]")
         # 1-11个，1个-11个

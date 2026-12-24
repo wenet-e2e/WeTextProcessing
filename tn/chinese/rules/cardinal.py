@@ -74,13 +74,19 @@ class Cardinal(Processor):
         number @= self.build_rule(cross("二百", "两百") | cross("二千", "两千") | cross("二万", "两万") | cross("二亿", "两亿"),
                                   "[BOS]").optimize()
         # -3% => 负百分之三, -2000 => 负两千
-        percent = sign.ques + insert("百分之") + number + delete("%")
+        unsigned_percent = insert("百分之") + number + delete("%")
+        percent = sign.ques + unsigned_percent
+        # 50%-60% => 百分之五十到百分之六十, 3-5% => 百分之三到百分之五. After "-" the
+        # second number has no sign of its own, after "~" and "到" it may (-5%~-3%).
+        space = delete(" ").ques
+        percent_range = accep("约").ques + accep("人均").ques + sign.ques + insert("百分之") + number + delete("%").ques + space
+        percent_range += (cross("-", "到") + space + unsigned_percent | (cross("~", "到") | accep("到")) + space + percent)
         number = sign.ques + number
         self.number = accep("约").ques + accep("人均").ques + (number | percent)
 
         # cardinal string like 127.0.0.1, used in ID, IP, etc.
         cardinal = digits.plus + (dot + digits.plus)**3
-        cardinal |= percent
+        cardinal |= percent | percent_range
         # xxxx-xxx-xxx
         cardinal |= digits.plus + (delete("-") + digits.plus)**2
         # xxx-xxxxxxxx
