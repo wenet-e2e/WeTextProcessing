@@ -48,7 +48,7 @@ class Ordinal(Processor):
         self.suffix = pynini.accep("번째")
         single = pynini.union("가", "이", "은", "는", "를", "을", "로", "도", "다")
         multi = pynini.union("부터", "까지")
-        self.particle = (single | multi | single + multi).optimize()
+        self.particle = pynini.union(single, multi, single + multi, "에").optimize()
 
     def build_tagger(self):
         tagger = self.tag_field("integer", self.graph) + insert(" ") + self.tag_field("suffix", self.suffix)
