@@ -65,6 +65,7 @@ class Cardinal(Processor):
                                                                                               | (insert("零") + thousand))
                                                                                | rmzero**8))
 
+        integer = digits | ten | tens
         number = digits | ten | hundred | thousand | ten_thousand | hundred_million
         # 15,000 => 一万五千, 1,000,000 => 一百万. It costs more than a comma between
         # two numbers (100), so that 1,2345 doesn't become 1,234 followed by 5.
@@ -75,12 +76,20 @@ class Cardinal(Processor):
                                   "[BOS]").optimize()
         # -3% => 负百分之三, -2000 => 负两千
         percent = sign.ques + insert("百分之") + number + delete("%")
+        # GPT-5.5 => GPT五点五, COVID-19 => COVID十九: after a word the hyphen joins, it is
+        # not a minus sign. One letter (x-5) is left alone. It costs just under two characters
+        # (200) plus a cardinal (1.06), so a number with a unit keeps its sign (ROE-3%, EPS-0.5元)
+        # and a number is never split (AB-12个).
+        hyphenated = add_weight(self.ALPHA**2 + delete("-") + number, 199.5)
         number = sign.ques + number
         self.number = accep("约").ques + accep("人均").ques + (number | percent)
 
         # cardinal string like 127.0.0.1, used in ID, IP, etc.
         cardinal = digits.plus + (dot + digits.plus)**3
-        cardinal |= percent
+        cardinal |= percent | hyphenated
+        # versions and section numbers: 2.0.1 => 二点零点一, 10.15.7 => 十点十五点七
+        part = self.DIGIT**(1, 2) @ (integer | (zero + digits))
+        cardinal |= part + (dot + part)**2
         # xxxx-xxx-xxx
         cardinal |= digits.plus + (delete("-") + digits.plus)**2
         # xxx-xxxxxxxx
