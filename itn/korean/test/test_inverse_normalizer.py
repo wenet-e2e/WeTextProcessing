@@ -171,6 +171,16 @@ def test_dae_counter_kept(normalizer, source, expected):
     assert normalizer.normalize(source) == expected
 
 
+@pytest.mark.parametrize("source, expected", [
+    ("학대 등의 이유로", "학대 등의 이유로"),
+    ("이 유로", "€2"),
+    ("십이유로", "€12"),
+])
+def test_reason_and_euro_amounts(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
 def test_zero_is_three_tokens(normalizer):
     parser = normalizer.token_parser()
     parser.parse(normalizer.tag("영영영"))
