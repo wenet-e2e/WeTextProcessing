@@ -27,7 +27,8 @@ class Cardinal(Processor):
     separators such as ``1.000.000``) and an optional ``-`` sign; the
     verbalizer reads them. As in NeMo, ``milioni`` counts in groups of six
     digits (``3453243534`` -> ``tremila quattrocento cinquantatre milioni
-    ...``), so ``miliardo`` is 10^12 and ``trilione`` is 10^18.
+    ...``), so the next words are ``bilione`` (10^12) and ``trilione`` (10^18);
+    ``miliardo`` is 10^9, which reads as ``mille milioni``.
     """
 
     def __init__(self):
@@ -83,7 +84,7 @@ class Cardinal(Processor):
 
         below_million = head(6) @ six
         rest = delete("000000") | space + six
-        scales = [("un milione", " milioni"), ("un miliardo", " miliardi"), ("un trilione", " trilioni")]
+        scales = [("un milione", " milioni"), ("un bilione", " bilioni"), ("un trilione", " trilioni")]
         graph = below_million
         for one, many in scales:
             block = pynini.cross("000001", one) | six_no_one + insert(many)
