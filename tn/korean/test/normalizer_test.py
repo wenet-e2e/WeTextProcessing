@@ -193,6 +193,17 @@ def test_percentage_points(normalizer, written, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("2-4%의 저금리", "이 퍼센트에서 사 퍼센트의 저금리"),
+    ("2-4%", "이 퍼센트에서 사 퍼센트"),
+    ("2.5-4.75%", "이점오 퍼센트에서 사점칠오 퍼센트"),
+    ("-4%", "마이너스 사 퍼센트"),
+])
+def test_percentage_range(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("7.75kg나", "칠점칠오 킬로그램이나"),
     ("7.75kg", "칠점칠오 킬로그램"),
     ("2kg이나", "이 킬로그램이나"),
