@@ -21,25 +21,26 @@ from tn.utils import get_abs_path
 
 
 TOKEN_ORDER = {}
+FEMININE_UNITS = ("caloria", "hora", "milha", "quilocaloria", "rotação", "rotações", "tonelada")
 
 
 class Measure(Processor):
     """Flat raw measures: a cardinal, decimal or fraction followed by a unit symbol.
 
-    A cardinal 1 takes the singular unit; hours make the cardinal feminine
-    (1 h -> uma hora, 2 h -> duas horas).
+    A cardinal 1 takes the singular unit; feminine units make the cardinal
+    feminine (1 h -> uma hora, 200 t -> duzentas toneladas).
     """
 
     def __init__(self, cardinal, decimal, fraction):
         super().__init__("measure", token_orders=TOKEN_ORDER)
         singular = pynini.string_file(get_abs_path("portuguese/data/measure/measurements_singular.tsv"))
         plural = pynini.string_file(get_abs_path("portuguese/data/measure/measurements_plural.tsv"))
-        hours = pynini.union("hora", "horas")
-        not_hours = pynini.difference(self.VSIGMA, hours)
-        singular_hours = (singular @ hours).optimize()
-        plural_hours = (plural @ hours).optimize()
-        singular_other = (singular @ not_hours).optimize()
-        plural_other = (plural @ not_hours).optimize()
+        feminine = (pynini.union(*FEMININE_UNITS) + self.VSIGMA).optimize()
+        masculine = pynini.difference(self.VSIGMA, feminine)
+        singular_fem = (singular @ feminine).optimize()
+        plural_fem = (plural @ feminine).optimize()
+        singular_masc = (singular @ masculine).optimize()
+        plural_masc = (plural @ masculine).optimize()
         units = (singular | plural).optimize()
 
         sign_t = (self.tag_field("negative", cardinal.sign) + insert(" ")).ques
@@ -57,10 +58,10 @@ class Measure(Processor):
         one = pynini.accep("1")
         other = pynini.difference(self.VSIGMA, "1")
         cardinal_v = (
-            sign_v + self.verbalize_field("integer", one @ cardinal.graph_fem) + unit(singular_hours)
-            | sign_v + self.verbalize_field("integer", other @ cardinal.graph_fem) + unit(plural_hours)
-            | sign_v + self.verbalize_field("integer", one @ cardinal.graph) + unit(singular_other)
-            | sign_v + self.verbalize_field("integer", other @ cardinal.graph) + unit(plural_other)
+            sign_v + self.verbalize_field("integer", one @ cardinal.graph_fem) + unit(singular_fem)
+            | sign_v + self.verbalize_field("integer", other @ cardinal.graph_fem) + unit(plural_fem)
+            | sign_v + self.verbalize_field("integer", one @ cardinal.graph) + unit(singular_masc)
+            | sign_v + self.verbalize_field("integer", other @ cardinal.graph) + unit(plural_masc)
         )
         number_v = (decimal.fields_verbalizer | fraction.fields_verbalizer) + unit(plural)
         self.verbalizer = self.delete_tokens(cardinal_v | number_v)
