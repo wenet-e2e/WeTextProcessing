@@ -75,7 +75,13 @@ class Cardinal(Processor):
         number @= self.build_rule(cross("二百", "两百") | cross("二千", "两千") | cross("二万", "两万") | cross("二亿", "两亿"),
                                   "[BOS]").optimize()
         # -3% => 负百分之三, -2000 => 负两千
-        percent = sign.ques + insert("百分之") + number + delete("%")
+        unsigned_percent = insert("百分之") + number + delete("%")
+        percent = sign.ques + unsigned_percent
+        # 50%-60% => 百分之五十到百分之六十, 3-5% => 百分之三到百分之五. After "-" the
+        # second number has no sign of its own, after "~" and "到" it may (-5%~-3%).
+        space = delete(" ").ques
+        percent_range = accep("约").ques + accep("人均").ques + sign.ques + insert("百分之") + number + delete("%").ques + space
+        percent_range += (cross("-", "到") + space + unsigned_percent | (cross("~", "到") | accep("到")) + space + percent)
         # GPT-5.5 => GPT五点五, COVID-19 => COVID十九: after a word the hyphen joins, it is
         # not a minus sign. One letter (x-5) is left alone. It costs just under two characters
         # (200) plus a cardinal (1.06), so a number with a unit keeps its sign (ROE-3%, EPS-0.5元)
@@ -86,7 +92,7 @@ class Cardinal(Processor):
 
         # cardinal string like 127.0.0.1, used in ID, IP, etc.
         cardinal = digits.plus + (dot + digits.plus)**3
-        cardinal |= percent | hyphenated
+        cardinal |= percent | percent_range | hyphenated
         # versions and section numbers: 2.0.1 => 二点零点一, 10.15.7 => 十点十五点七
         part = self.DIGIT**(1, 2) @ (integer | (zero + digits))
         cardinal |= part + (dot + part)**2
