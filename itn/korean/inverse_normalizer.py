@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from pynini.lib.pynutil import delete
+from pynini.lib.pynutil import add_weight, delete
 
 from itn.korean.rules.cardinal import Cardinal
 from itn.korean.rules.date import Date
@@ -51,11 +51,12 @@ class InverseNormalizer(Processor):
 
     def build_tagger_and_verbalizer(self):
         cardinal = Cardinal()
+        ordinal = Ordinal(cardinal)
         decimal = Decimal(cardinal)
         word = Word()
         rules = (
             RuleSpec(cardinal, 1.1),
-            RuleSpec(Ordinal(cardinal), 1.1),
+            RuleSpec(ordinal, 1.1),
             RuleSpec(decimal, 1.1),
             RuleSpec(Fraction(cardinal, decimal), 1.0),
             RuleSpec(Time(), 1.0),
@@ -67,8 +68,10 @@ class InverseNormalizer(Processor):
             RuleSpec(word, 100),
         )
         classify = self.tagger_union(rules)
-        # A boundary is optional: adjacent zero words must remain separate tokens.
-        self.tagger = self.DELETE_SPACE + classify + (self.DELETE_SPACE + classify).star + self.DELETE_SPACE
+        # Require a word boundary for durations so 중요한 시간 cannot become 중요 1시간.
+        duration = add_weight(ordinal.duration_tagger, 1.1)
+        following = self.DELETE_SPACE + classify | delete(self.SPACE.plus) + duration
+        self.tagger = self.DELETE_SPACE + (classify | duration) + following.star + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
         verbalize = self.verbalizer_union(rules)
         self.verbalizer = verbalize + (self.INSERT_SPACE + verbalize).star
