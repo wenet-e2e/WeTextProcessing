@@ -21,7 +21,8 @@ from tn.utils import get_abs_path
 # Fraction quantities read the denominator first; units always come last.
 TOKEN_ORDER = {
     "measure": [
-        "negative", "integer_part", "denominator", "numerator", "particle", "integer", "fractional_part", "units"
+        "percent_range", "negative", "integer_part", "denominator", "numerator", "particle", "integer", "fractional_part",
+        "units"
     ]
 }
 
@@ -44,6 +45,10 @@ class Measure(Processor):
 
     def build_graphs(self):
         unit = pynini.string_file(get_abs_path("korean/data/measure/unit.tsv"))
+        number = self.cardinal.graph | self.decimal.graph
+        percent = pynini.accep("%") @ unit
+        self.percent_range = number + pynini.cross("-", " 퍼센트에서 ") + number + insert(" ") + percent
+        self.percent_range += pynini.accep("의").ques
         per = pynini.cross("/", "퍼") + self.DELETE_SPACE + insert(" ") + unit
         units = unit + (self.DELETE_SPACE + insert(" ") + per).ques | per
         # The consonant-final readings in unit.tsv end in 램, 간 or 턴.
@@ -68,7 +73,8 @@ class Measure(Processor):
         particle = insert(" ") + self.tag_field("particle", fraction.particle)
         quantity = cardinal | decimal | integer.ques + (slash | word) + particle.ques
         units = self.DELETE_SPACE + insert(" ") + self.tag_field("units", self.units)
-        self.tagger = self.add_tokens(negative.ques + quantity + units)
+        percent_range = self.tag_field("percent_range", self.percent_range)
+        self.tagger = self.add_tokens(negative.ques + quantity + units | percent_range)
 
     def build_verbalizer(self):
         decimal = self.decimal
@@ -85,4 +91,5 @@ class Measure(Processor):
         ratio += numerator
         quantity = cardinal | decimal | integer.ques + ratio
         units = insert(" ") + self.verbalize_field("units", self.units, leading_space=True)
-        self.verbalizer = self.delete_tokens(negative.ques + quantity + units)
+        percent_range = self.verbalize_field("percent_range", self.percent_range)
+        self.verbalizer = self.delete_tokens(negative.ques + quantity + units | percent_range)
