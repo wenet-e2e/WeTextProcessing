@@ -193,6 +193,20 @@ def test_reason_and_euro_amounts(normalizer, source, expected):
     assert normalizer.normalize_with_mapping(source).output_text == expected
 
 
+@pytest.mark.parametrize("source, expected", [
+    ("소방 구조 대원들이", "소방 구조 대원들이"),
+    ("구조 대원", "구조 대원"),
+    ("인명구조 대원", "인명구조 대원"),
+    ("긴급구조 대원", "긴급구조 대원"),
+    ("119구조 대원", "119구조 대원"),
+    ("구조", "9000000000000"),
+    ("구조 원", "₩9000000000000"),
+])
+def test_rescue_workers_and_trillions(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
 def test_zero_is_three_tokens(normalizer):
     parser = normalizer.token_parser()
     parser.parse(normalizer.tag("영영영"))
