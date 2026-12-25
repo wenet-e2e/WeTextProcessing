@@ -214,6 +214,22 @@ def test_zero_is_three_tokens(normalizer):
     assert normalizer.normalize("영영영") == "0 0 0"
 
 
+@pytest.mark.parametrize("source,expected", [
+    ("삼 분의 일을", "1/3 을"),
+    ("삼 분의일을", "1/3 을"),
+    ("삼분의 일", "1/3"),
+    ("삼 분", "03"),
+    ("삼 분의 일을 조종했다고", "1/3 을 조종했다고"),
+    ("십 분의 이야기", "10 의 이야기"),
+    ("이 분의 이름", "02 의 이름"),
+    ("오 분의 영상", "05 의 영상"),
+    ("삼 분의 일정", "03 의 일정"),
+])
+def test_fraction_spacing(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
 def test_mixed_fraction_has_only_regular_spaces(normalizer):
     result = normalizer.normalize("마이너스이와십분의일 만")
     assert result == "-2 1/10 만"

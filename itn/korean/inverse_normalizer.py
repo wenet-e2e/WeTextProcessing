@@ -53,12 +53,13 @@ class InverseNormalizer(Processor):
         cardinal = Cardinal()
         ordinal = Ordinal(cardinal)
         decimal = Decimal(cardinal)
+        fraction = Fraction(cardinal, decimal)
         word = Word()
         rules = (
             RuleSpec(cardinal, 1.1),
             RuleSpec(ordinal, 1.1),
             RuleSpec(decimal, 1.1),
-            RuleSpec(Fraction(cardinal, decimal), 1.0),
+            RuleSpec(fraction, 1.0),
             RuleSpec(Time(), 1.0),
             RuleSpec(Date(cardinal), 1.1),
             RuleSpec(Money(decimal), 1.1),
@@ -70,8 +71,9 @@ class InverseNormalizer(Processor):
         classify = self.tagger_union(rules)
         # Require a word boundary for durations so 중요한 시간 cannot become 중요 1시간.
         duration = add_weight(ordinal.duration_tagger, 1.1)
-        following = self.DELETE_SPACE + classify | delete(self.SPACE.plus) + duration
-        self.tagger = self.DELETE_SPACE + (classify | duration) + following.star + self.DELETE_SPACE
+        # A spaced fraction must not take just the 이 from 십 분의 이야기.
+        group = (classify | duration) + classify.star | add_weight(fraction.spaced_tagger, 1.0)
+        self.tagger = self.DELETE_SPACE + group + (delete(self.SPACE.plus) + group).star + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
         verbalize = self.verbalizer_union(rules)
         self.verbalizer = verbalize + (self.INSERT_SPACE + verbalize).star
