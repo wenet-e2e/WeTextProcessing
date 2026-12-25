@@ -77,12 +77,13 @@ class Decimal(Processor):
             + self.tag_field("fractional_part", self.fractional_graph)
             + cardinal.quantity_tagger.ques
         ).optimize()
-        self.fields_verbalizer = (
+        self.number_verbalizer = (
             cardinal.sign_verbalizer.ques
             + self.verbalize_field("integer_part", self.integer_graph)
             + pynini.accep(" ")
             + self.verbalize_field("fractional_part", self.fractional_graph)
-            + cardinal.quantity_verbalizer.ques
         ).optimize()
+        self.quantity_verbalizer = cardinal.quantity_verbalizer
+        self.fields_verbalizer = (self.number_verbalizer + self.quantity_verbalizer.ques).optimize()
         self.tagger = self.add_tokens(self.fields_tagger)
         self.verbalizer = self.delete_tokens(self.fields_verbalizer)
