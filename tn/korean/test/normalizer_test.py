@@ -184,6 +184,19 @@ def test_kilometer_spellings(normalizer, written):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("H5N1", "H 오 N 일"),
+    ("H5N1으로", "H 오 N 일 으로"),
+    ("H3N2", "H 삼 N 이"),
+    ("H5N10", "H 오 N 십"),
+    ("H10N1", "H 십 N 일"),
+    ("300N", "삼백 뉴턴"),
+])
+def test_influenza_subtypes_and_newtons(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("0.25%p", "영점이오 퍼센트포인트"),
     ("0.25%", "영점이오 퍼센트"),
 ])

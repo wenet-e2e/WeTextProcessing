@@ -4,14 +4,18 @@
 
 import pynini
 
+from tn.korean.rules.cardinal import Cardinal
 from tn.processor import Processor
 from tn.utils import get_abs_path
 
 
 class WhiteList(Processor):
 
-    def __init__(self):
+    def __init__(self, cardinal=None):
         super().__init__("whitelist", token_orders={})
         graph = pynini.string_file(get_abs_path("korean/data/whitelist.tsv"))
+        # In influenza subtypes such as H5N1, N is part of the name.
+        number = (self.DIGIT.plus @ (cardinal or Cardinal()).graph).optimize()
+        graph |= pynini.cross("H", "H ") + number + pynini.cross("N", " N ") + number
         self.tagger = self.add_tokens(self.tag_field("value", graph))
         self.verbalizer = self.delete_tokens(self.verbalize_field("value", graph))
