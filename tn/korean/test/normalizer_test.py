@@ -275,3 +275,27 @@ def test_measure_copula(normalizer, written, spoken):
 def test_month_with_particle(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("8시까지", "여덟시까지"),
+    ("10시까지", "열시까지"),
+    ("12시까지", "열두시까지"),
+    ("19시까지", "십구시까지"),
+    ("오후 6시까지", "오후 여섯시까지"),
+])
+def test_hour_until(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.verbalize(normalizer.tag(written)) == spoken
+    result = normalizer.normalize_with_mapping(written)
+    assert result.output_text == spoken
+    assert result.mappings[0].input_text == written
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("25시까지", "이십오 시까지"),
+    ("110시까지", "백십 시까지"),
+])
+def test_hour_until_does_not_split_numbers(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
