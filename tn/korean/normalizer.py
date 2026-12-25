@@ -59,7 +59,7 @@ class Normalizer(Processor):
             RuleSpec(Money(cardinal), 1.1),
             RuleSpec(Measure(cardinal, decimal, fraction), 1.1),
             RuleSpec(Punctuation(), 1.0),
-            RuleSpec(WhiteList(), 1.1),
+            RuleSpec(WhiteList(cardinal), 1.1),
             RuleSpec(Telephone(), 1.1),
             RuleSpec(Electronic(cardinal), 1.11),
         )
