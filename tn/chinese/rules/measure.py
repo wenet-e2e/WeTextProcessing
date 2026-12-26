@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from pynini import accep, cross, string_file, union
+from pynini import accep, cross, difference, string_file, union
 from pynini.lib.pynutil import add_weight, delete, insert
 
 from tn.chinese.rules.cardinal import Cardinal
@@ -60,8 +60,21 @@ class Measure(Processor):
             measure @= self.build_rule(cross("两" + unit, "二" + unit), l=number_prefix)
             measure @= self.build_rule(cross("两" + unit, "二" + unit), l=range_prefix, r="[EOS]")
 
-        # xxxx年, xxxx-xxxx年
         digits = self.cardinal.digits
+        # 02月, 05日, 05-08日: the zero of a padded month or day is silent
+        nonzero = difference(self.DIGIT, "0")
+        padded = nonzero + (union("-", "~", "到") + self.DIGIT**(1, 2)).ques + accep(" ").ques + union("月", "日")
+        before = union("[BOS]", "约", union(self.DIGIT, "月", "日") + union("-", "~", "到"))
+        measure = self.build_rule(delete("0"), before, padded) @ measure
+        # 02月05号, 02月05-08号: 05号 on its own may be a room or a player and keeps 零
+        month = string_file(get_abs_path("chinese/data/date/m.tsv")) | string_file(get_abs_path("chinese/data/date/mm.tsv"))
+        day = delete("0") + digits | self.DIGIT**(1, 2) @ self.cardinal.number
+        day += (rmspace + accep("号").ques + to + rmspace + day).ques + rmspace + accep("号")
+        month_day = month + rmspace + delete("月") + accep(" ").ques + day
+        zero_day = self.VSIGMA + union("月", "月 ", "-", "~", "到") + accep("0") + self.VSIGMA
+        measure |= zero_day @ (accep("约").ques + month_day + (to + month_day).ques)
+
+        # xxxx年, xxxx-xxxx年
         yyyy = digits**4
         unit = accep("年") | accep("年度") | accep("赛季")
         prefix = yyyy + (rmspace + unit).ques + to
