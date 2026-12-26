@@ -37,8 +37,10 @@ class Fraction(Processor):
         denominator = self.tag_field("denominator", expression) + delete(" ").ques
         numerator = self.tag_field("numerator", expression) + delete(" ").ques
         suffix = (delete(" ").ques + insert(" ") + self.tag_field("suffix", josa_graph())).ques
-        fields = sign + integer.ques + denominator + delete("분의") + insert(" ") + numerator + suffix
-        self.tagger = self.add_tokens(fields)
+        prefix = sign + integer.ques + denominator + delete("분의")
+        fields = insert(" ") + numerator + suffix
+        self.tagger = self.add_tokens(prefix + fields)
+        self.spaced_tagger = self.add_tokens(prefix + delete(" ") + fields)
         sign_out = (self.verbalize_field("negative", cardinal.negative) + delete(" ")).ques
         integer_out = (self.verbalize_field("integer_part", mixed) + delete(" ") + insert(" ")).ques
         # TOKEN_ORDERS moves numerator ahead of denominator, for unbounded decimals.
