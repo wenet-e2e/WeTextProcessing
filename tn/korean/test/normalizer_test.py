@@ -299,3 +299,15 @@ def test_hour_until(normalizer, written, spoken):
 def test_hour_until_does_not_split_numbers(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("COVID-19", "COVID 십구"),
+    ("Il-76은", "Il 칠십육 은"),
+    ("HJR-3은", "HJR 삼 은"),
+    ("COVID -19", "COVID 마이너스 십구"),
+    ("ROE-3%", "ROE 마이너스 삼 퍼센트"),
+])
+def test_hyphenated_names(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
