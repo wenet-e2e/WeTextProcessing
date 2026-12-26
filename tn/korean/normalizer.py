@@ -48,10 +48,11 @@ class Normalizer(Processor):
         decimal = Decimal(cardinal)
         fraction = Fraction(cardinal)
         word = Word()
+        calendar = Date(cardinal)
         clock = Time(cardinal)
         rules = (
             RuleSpec(cardinal, 1.1),
-            RuleSpec(Date(cardinal), 1.1),
+            RuleSpec(calendar, 1.1),
             RuleSpec(clock, 1.1),
             RuleSpec(fraction, 1.0),
             RuleSpec(Ordinal(cardinal), 1.1),
@@ -71,16 +72,16 @@ class Normalizer(Processor):
         native_counter = cardinal.input_projection(cardinal.native) + cardinal.counters
         counter = (native_counter @ cardinal_tagger).optimize()
         regular |= difference(self.VSIGMA, comma_number | native_counter) @ cardinal_tagger
-        until = self.input_projection(clock.until)
-        whole = counter | until @ regular
-        regular = difference(self.VSIGMA, until) @ regular
+        bounded = self.input_projection(clock.until | calendar.quarter)
+        whole = counter | bounded @ regular
+        regular = difference(self.VSIGMA, bounded) @ regular
 
         # A grouped number cannot end inside another run of digits.
         nonnumeric_start = ((self.NOT_SPACE - self.DIGIT) + self.VSIGMA) @ regular
         token = regular | grouped + nonnumeric_start
         separator = self.DELETE_EXTRA_SPACE.ques
 
-        # Counters and hours with 까지 cannot start inside a run of digits.
+        # Counters, hours with 까지 and calendar quarters cannot start inside a run of digits.
         digit_end = ((self.VSIGMA + self.DIGIT) @ token).optimize()
         other_end = ((self.VSIGMA + (self.VCHAR - self.DIGIT)) @ token).optimize()
         boundary = other_end + separator | (digit_end | grouped) + self.DELETE_EXTRA_SPACE

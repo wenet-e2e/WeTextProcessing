@@ -299,3 +299,17 @@ def test_hour_until(normalizer, written, spoken):
 def test_hour_until_does_not_split_numbers(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("1/4분기", "일사분기"),
+    ("2/4분기", "이사분기"),
+    ("3/4분기", "삼사분기"),
+    ("3/4분기와", "삼사분기와"),
+    ("4/4분기", "사사분기"),
+    ("3/4", "사분의 삼"),
+    ("13/4분기", "사분의 십삼 분기"),
+])
+def test_calendar_quarter(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
