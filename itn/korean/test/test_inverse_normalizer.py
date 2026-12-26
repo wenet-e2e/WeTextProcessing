@@ -193,6 +193,17 @@ def test_reason_and_euro_amounts(normalizer, source, expected):
     assert normalizer.normalize_with_mapping(source).output_text == expected
 
 
+@pytest.mark.parametrize("source,expected", [
+    ("경기가 끝난 후", "경기가 끝난 후"),
+    ("경 기가", "10000000000000000 GB"),
+    ("십육기가", "16 GB"),
+    ("경기가바이트", "10000000000000000 GB"),
+])
+def test_match_and_gigabytes(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
 @pytest.mark.parametrize("source, expected", [
     ("소방 구조 대원들이", "소방 구조 대원들이"),
     ("구조 대원", "구조 대원"),
