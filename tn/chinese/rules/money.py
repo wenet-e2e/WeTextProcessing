@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from pynini import string_file
+from pynini import accep, cross, string_file, union
 from pynini.lib.pynutil import delete, insert
 
 from tn.chinese.rules.cardinal import Cardinal
@@ -35,11 +35,32 @@ class Money(Processor):
 
         number = self.cardinal.number
         self.currency = (code | symbol).optimize()
-        tagger = (self.tag_field("currency", self.currency) + delete(" ").ques + insert(" ") + self.tag_field("value", number))
+        symbols = self.input_projection(self.currency)
+
+        # 3万, 1.5万亿, 1亿2千万, 3万5, 5万多, 100多
+        two = self.build_rule(cross("二", "两"), "[BOS]", "[EOS]")
+        plain = union(self.DIGIT, ".", ",").plus @ number @ two
+        scale = union("百", "千", "万", "百万", "千万", "亿", "万亿")
+        rest = (plain + scale).star + self.cardinal.digits.ques + accep("多").ques
+        amount = number @ two + scale + rest | number + accep("多")
+        # 5-10万, 5万-10万, 100-200, ¥100-¥200
+        to = cross("-", "到") | cross("~", "到") | accep("到")
+        amount |= number @ two + scale.ques + to + delete(symbols).ques + plain + (scale + rest).ques
+        self.value = (number | amount).optimize()
+        # 二美元 for $2, but 两元 for ￥2元 like 2元
+        self.written_value = (self.value @ two).optimize()
+        value = self.tag_field("value", self.value)
+        tagger = self.tag_field("currency", self.currency) + delete(" ").ques + insert(" ") + value
+        # ￥100元, $3万美元: the currency is written out as well, so the symbol is not read
+        self.currency_name = (self.currency.copy().project("output") | union("欧元", "块")).optimize()
+        rmspace = delete(" ").ques
+        tagger |= delete(symbols) + rmspace + value + rmspace + insert(" ") + self.tag_field("currency", self.currency_name)
         self.tagger = self.add_tokens(tagger)
 
     def build_verbalizer(self):
-        value = delete('value: "') + self.cardinal.number + delete('" ')
+        value = delete('value: "') + self.value + delete('" ')
+        written_value = delete('value: "') + self.written_value + delete('" ')
         currency = delete('currency: "') + self.currency + delete('"')
-        verbalizer = value + currency
+        currency_name = delete('currency: "') + self.currency_name + delete('"')
+        verbalizer = value + currency | written_value + currency_name
         self.verbalizer = self.delete_tokens(verbalizer)
