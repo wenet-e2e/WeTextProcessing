@@ -183,6 +183,20 @@ def test_dae_counter_kept(normalizer, source, expected):
     assert normalizer.normalize(source) == expected
 
 
+@pytest.mark.parametrize("source,expected", [
+    ("열대 우림을 따라", "열대 우림을 따라"),
+    ("열대 저기압", "열대 저기압"),
+    ("열대 폭풍인", "열대 폭풍인"),
+    ("열대 가든 시티로", "열대 가든 시티로"),
+    ("아열대 우림", "아열대 우림"),
+    ("차 열대", "차 10대"),
+    ("차 열 대가 있다", "차 10대가 있다"),
+])
+def test_tropical_and_dae_counter(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
 @pytest.mark.parametrize("source, expected", [
     ("학대 등의 이유로", "학대 등의 이유로"),
     ("이 유로", "€2"),
