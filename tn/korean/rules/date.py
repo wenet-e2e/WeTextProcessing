@@ -19,7 +19,7 @@ from tn.processor import Processor
 from tn.utils import get_abs_path
 
 
-TOKEN_ORDER = {"date": ["era", "year", "month", "day", "weekday", "range_start"]}
+TOKEN_ORDER = {"date": ["era", "year", "month", "day", "weekday", "range_start", "quarter"]}
 
 
 class Date(Processor):
@@ -74,7 +74,9 @@ class Date(Processor):
         }
         tags = {key: self.tag_field(key, graph) for key, graph in written.items()}
         tags["weekday"] = standalone_weekday
-        forms = []
+        self.quarter = (pynini.union("1", "2", "3", "4") @ cardinal.graph) + pynini.cross("/4분기", "사분기")
+        self.quarter += pynini.accep("와").ques
+        forms = [self.tag_field("quarter", self.quarter)]
         sequences = [("year",), ("month",), ("day",), ("weekday",),
                      ("year", "month"), ("month", "day"), ("year", "month", "day"),
                      ("month", "range_start")]
@@ -112,7 +114,7 @@ class Date(Processor):
             forms.append(european + optional_week)
         self.tagger = self.add_tokens(pynini.union(*forms))
 
-        readings = []
+        readings = [self.verbalize_field("quarter", self.quarter)]
         for fields in sequences:
             graph = self.verbalize_field(fields[0], semantic[fields[0]])
             for field in fields[1:]:
