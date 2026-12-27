@@ -217,6 +217,19 @@ def test_percentage_range(normalizer, written, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("6cmX6cm", "육 센티미터 곱하기 육 센티미터"),
+    ("56mmX56mm", "오십육 밀리미터 곱하기 오십육 밀리미터"),
+    ("36mm*24mm", "삼십육 밀리미터 곱하기 이십사 밀리미터"),
+    ("6cm", "육 센티미터"),
+])
+def test_measure_dimensions(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    result = normalizer.normalize_with_mapping(written)
+    assert result.output_text == spoken
+    assert [(m.input_text, m.output_text) for m in result.mappings] == [(written, spoken)]
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("7.75kg나", "칠점칠오 킬로그램이나"),
     ("7.75kg", "칠점칠오 킬로그램"),
     ("2kg이나", "이 킬로그램이나"),

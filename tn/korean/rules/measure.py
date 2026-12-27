@@ -21,8 +21,8 @@ from tn.utils import get_abs_path
 # Fraction quantities read the denominator first; units always come last.
 TOKEN_ORDER = {
     "measure": [
-        "percent_range", "negative", "integer_part", "denominator", "numerator", "particle", "integer", "fractional_part",
-        "units"
+        "dimensions", "percent_range", "negative", "integer_part", "denominator", "numerator", "particle", "integer",
+        "fractional_part", "units"
     ]
 }
 
@@ -46,6 +46,8 @@ class Measure(Processor):
     def build_graphs(self):
         unit = pynini.string_file(get_abs_path("korean/data/measure/unit.tsv"))
         number = self.cardinal.graph | self.decimal.graph
+        length = number + insert(" ") + (pynini.union("cm", "mm") @ unit)
+        self.dimensions = length + pynini.cross(pynini.union("X", "*"), " 곱하기 ") + length
         percent = pynini.accep("%") @ unit
         self.percent_range = number + pynini.cross("-", " 퍼센트에서 ") + number + insert(" ") + percent
         self.percent_range += pynini.accep("의").ques
@@ -74,7 +76,8 @@ class Measure(Processor):
         quantity = cardinal | decimal | integer.ques + (slash | word) + particle.ques
         units = self.DELETE_SPACE + insert(" ") + self.tag_field("units", self.units)
         percent_range = self.tag_field("percent_range", self.percent_range)
-        self.tagger = self.add_tokens(negative.ques + quantity + units | percent_range)
+        dimensions = self.tag_field("dimensions", self.dimensions)
+        self.tagger = self.add_tokens(negative.ques + quantity + units | percent_range | dimensions)
 
     def build_verbalizer(self):
         decimal = self.decimal
@@ -92,4 +95,5 @@ class Measure(Processor):
         quantity = cardinal | decimal | integer.ques + ratio
         units = insert(" ") + self.verbalize_field("units", self.units, leading_space=True)
         percent_range = self.verbalize_field("percent_range", self.percent_range)
-        self.verbalizer = self.delete_tokens(negative.ques + quantity + units | percent_range)
+        dimensions = self.verbalize_field("dimensions", self.dimensions)
+        self.verbalizer = self.delete_tokens(negative.ques + quantity + units | percent_range | dimensions)
