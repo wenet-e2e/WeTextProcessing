@@ -12,3 +12,7 @@ jan. 5 => the fifth of january
 2012/01/05 => the fifth of january twenty twelve
 2012 => twenty twelve
 2024-05-06 => the sixth of may twenty twenty four
+1980s => nineteen eighties
+1900s => nineteen hundreds
+2000s => two thousands
+2010s => twenty tens

@@ -56,18 +56,19 @@ def get_four_digit_year_graph(deterministic: bool = False):
     """
     graph_ties = get_ties_graph(deterministic)
 
-    graph_with_s = ((graph_ties + Processor("tmp").INSERT_SPACE + graph_ties)
-                    | (graph_teen + Processor("tmp").INSERT_SPACE +
-                       (ties_graph | pynini.cross("1", "ten")))) + pynutil.delete("0s")
+    # 1980s -> nineteen eighties, 2010s -> twenty tens
+    graph_with_s = (graph_ties + Processor("tmp").INSERT_SPACE + (ties_graph | pynini.cross("1", "ten")) +
+                    pynutil.delete("0s"))
 
-    graph_with_s |= ((graph_teen | graph_ties) + Processor("tmp").INSERT_SPACE + pynini.cross("00", "hundred") +
-                     pynutil.delete("s"))
-    graph_with_s = (graph_with_s @ pynini.cdrewrite(
+    # 1900s -> nineteen hundreds, while 2000s -> two thousands is in thousand_graph
+    century = (Processor("tmp").DIGIT + pynini.union(*"123456789")) @ graph_ties
+    graph_with_s |= century + Processor("tmp").INSERT_SPACE + pynini.cross("00", "hundred") + pynutil.delete("s")
+    graph_with_s = graph_with_s @ pynini.cdrewrite(
         pynini.cross("y", "ies") | pynutil.insert("s"),
         "",
         "[EOS]",
-        Processor("tmp").VCHAR,
-    ).star)
+        Processor("tmp").VCHAR.star,
+    )
 
     graph = graph_ties + Processor("tmp").INSERT_SPACE + graph_ties
     graph |= (graph_teen | graph_ties) + Processor("tmp").INSERT_SPACE + pynini.cross("00", "hundred")
