@@ -17,5 +17,6 @@ class WhiteList(Processor):
         # In influenza subtypes such as H5N1, N is part of the name.
         number = (self.DIGIT.plus @ (cardinal or Cardinal()).graph).optimize()
         graph |= pynini.cross("H", "H ") + number + pynini.cross("N", " N ") + number
+        graph |= pynini.union("COVID", "Il", "HJR") + pynini.cross("-", " ") + number
         self.tagger = self.add_tokens(self.tag_field("value", graph))
         self.verbalizer = self.delete_tokens(self.verbalize_field("value", graph))

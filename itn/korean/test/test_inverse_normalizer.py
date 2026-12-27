@@ -218,6 +218,15 @@ def test_rescue_workers_and_trillions(normalizer, source, expected):
     assert normalizer.normalize_with_mapping(source).output_text == expected
 
 
+@pytest.mark.parametrize("source,expected", [
+    ("경영 개선이 이루어졌다.", "경영 개선이 이루어졌다."),
+    ("경 영", "10000000000000000 0"),
+])
+def test_management_and_separate_numbers(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
 def test_zero_is_three_tokens(normalizer):
     parser = normalizer.token_parser()
     parser.parse(normalizer.tag("영영영"))
