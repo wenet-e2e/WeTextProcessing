@@ -17,13 +17,14 @@ from pynini import accep
 from pynini.lib import pynutil
 
 from tn.french.rules.time import Time
-from tn.french.rules import cardinal, date, decimal, fraction, ordinal
+from tn.french.rules import cardinal, date, decimal, fraction, money, ordinal
 from tn.french.rules.cardinal import Cardinal
 from tn.french.rules.date import Date
 from tn.french.rules.decimal import Decimal
 from tn.french.rules.electronic import Electronic
 from tn.french.rules.measure import Measure
 from tn.french.rules.fraction import Fraction
+from tn.french.rules.money import Money
 from tn.french.rules.ordinal import Ordinal
 from tn.french.rules.punctuation import Punctuation
 from tn.french.rules.whitelist import WhiteList
@@ -32,7 +33,7 @@ from tn.processor import Processor, RuleSpec
 
 
 TOKEN_ORDERS = {}
-for _module in (cardinal, date, decimal, fraction, ordinal):
+for _module in (cardinal, date, decimal, fraction, money, ordinal):
     TOKEN_ORDERS.update(_module.TOKEN_ORDER)
 
 
@@ -58,6 +59,7 @@ class Normalizer(Processor):
             RuleSpec(ordinal, 1.1),
             RuleSpec(decimal, 1.1),
             RuleSpec(Measure(cardinal, decimal), 1.11),
+            RuleSpec(Money(cardinal, decimal), 1.1),
             RuleSpec(Electronic(cardinal), 1.1),
             RuleSpec(word, 200, verbalize=False),
             RuleSpec(punctuation, verbalize=False),
