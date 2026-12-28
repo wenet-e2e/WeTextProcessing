@@ -344,3 +344,25 @@ def test_hyphenated_names(normalizer, written, spoken):
 def test_calendar_quarter(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("오후 10 - 11시", "오후 열시에서 열한시"),
+    ("오전 9-10시", "오전 아홉시에서 열시"),
+    ("13 - 14시", "십삼시에서 십사시"),
+])
+def test_hour_range(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    result = normalizer.normalize_with_mapping(written)
+    assert result.output_text == spoken
+    assert result.mappings[0].input_text == written
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("10 - 11시간이", "십 마이너스 십일 시간이"),
+    ("110 - 11시", "백십 마이너스 열한시"),
+    ("10 - 11", "십 마이너스 십일"),
+])
+def test_hour_range_boundaries(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken

@@ -61,6 +61,9 @@ class Time(Processor):
         body = (hangul | clock | special).optimize()
         suffix = self.tag_field("suffix", self.suffix)
         self.until = hour + "시까지"
+        separator = self.DELETE_SPACE + pynini.cross("-", "시에서 ") + self.DELETE_SPACE
+        hour_range = hour + separator + hour + "시"
+        self.hour_range_tagger = self.add_tokens((suffix + field_separator).ques + self.tag_field("hours", hour_range))
         tagged = body | self.tag_field("hours", self.until)
         self.tagger = self.add_tokens(tagged | suffix + field_separator + tagged | body + field_separator + suffix)
 
@@ -71,7 +74,7 @@ class Time(Processor):
         following_seconds = self.verbalize_field("seconds", self.leading_seconds, leading_space=True)
         spoken = (hours + following_minutes.ques + following_seconds.ques
                   | minutes + (" " + seconds).ques | seconds)
-        spoken |= self.verbalize_field("hours", self.until)
+        spoken |= self.verbalize_field("hours", self.until | hour_range)
         prefix = self.verbalize_field("suffix", self.suffix) + delete(" ") + insert(" ")
         self.verbalizer = self.delete_tokens(prefix.ques + spoken)
 
