@@ -366,3 +366,18 @@ def test_hour_range(normalizer, written, spoken):
 def test_hour_range_boundaries(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("address, spoken", [
+    ("www.ebs.co.kr", "WWW 점 ebs 닷 씨오 닷 케이알"),
+    ("user01@gmail.co.kr", "user영일 골뱅이 gmail 닷 씨오 닷 케이알"),
+])
+def test_domain_before_particle(normalizer, address, spoken):
+    written = address + "에서"
+    assert normalizer.normalize(written) == spoken + " 에서"
+    result = normalizer.normalize_with_mapping(written)
+    assert result.output_text == spoken + " 에서"
+    mapping, = result.mappings
+    assert mapping.token_type == "electronic"
+    assert mapping.input_text == address
+    assert mapping.output_text == spoken

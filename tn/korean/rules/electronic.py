@@ -44,6 +44,9 @@ class Electronic(Processor):
         label = (alnum | "-").plus
         tld = pynini.accep(".") + pynini.closure(alnum, 2)
         domain_core = label + tld.plus | tld
+        # Prefer a complete known suffix when a following word can absorb .kr.
+        compound = label + tld.star + ((tld + tld) @ self.input_projection(domains))
+        domain_core = pynini.difference(domain_core, compound.optimize()) | add_weight(compound, -0.01)
         path = pynini.accep("/") + self.NOT_SPACE.plus
         filename = pynini.difference(self.NOT_SPACE, pynini.union("/", ".")).plus
         filename += self.input_projection(extensions)
