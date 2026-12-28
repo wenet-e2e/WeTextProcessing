@@ -180,6 +180,11 @@ def test_time_readings_are_reordered_fields(normalizer):
     ("200 мл", "двести миллилитров"),
     ("21 с", "двадцать одна секунда"),
     ("150 л. с.", "сто пятьдесят лошадиных сил"),
+    ("3000", "три тысячи"),
+    ("5000 рублей", "пять тысяч рублей"),
+    ("10 000", "десять тысяч"),
+    ("7018000", "семь миллионов восемнадцать тысяч"),
+    ("5000-й", "пятитысячный"),
 ])
 def test_best_reading(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken

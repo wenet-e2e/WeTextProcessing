@@ -95,8 +95,9 @@ class NumberNames:
 
     def __init__(self):
         self.factorization = self._factorization()
+        # Slightly prefer "трехтысячный" to "три тысячный", but keep a bare "3000" a cardinal.
         self.ordinal_factorization = (
-            self.factorization | pynutil.add_weight(self._complex_thousands(), -1)
+            self.factorization | pynutil.add_weight(self._complex_thousands(), -0.05)
         ).optimize()
 
         tables = [ordered_rows("numbers/{}.tsv".format(name)) for name in CASES]
