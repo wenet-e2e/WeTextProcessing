@@ -366,3 +366,18 @@ def test_hour_range(normalizer, written, spoken):
 def test_hour_range_boundaries(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("요한계시록 15장 5절", "요한계시록 십오장 오절"),
+    ("15장 5절대로", "십오장 오절대로"),
+    ("115장 12절", "백십오장 십이절"),
+    ("15장", "열다섯장"),
+    ("4장", "네장"),
+    ("15장 5개", "열다섯장 다섯개"),
+    ("15장 5절지", "열다섯장 오 절지"),
+    ("10015장 5절", "만십오 장 오 절"),
+])
+def test_chapter_verse(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
