@@ -93,6 +93,15 @@ def test_counted_magnitude(normalizer, source, expected):
     ("백 시간", "100 h"),
     ("중요한 시간", "중요한 시간"),
     ("한 시", "1:00"),
+    ("아침 열시반쯤에", "아침 10:30 쯤에"),
+    ("세시 반쯤", "3:30 쯤"),
+    ("열시 반대편", "10:00 반대편"),
+    ("삼십분쯤", "삼십분쯤"),
+    ("삼십분쯤에", "삼십분쯤에"),
+    ("십초쯤", "십초쯤"),
+    ("이분쯤", "이분쯤"),
+    ("삼분전", "03 전"),
+    ("십초후", "10 후"),
 ])
 def test_duration_and_clock_hours(normalizer, source, expected):
     assert normalizer.normalize(source) == expected
