@@ -85,8 +85,10 @@ class Normalizer(Processor):
         digit_end = ((self.VSIGMA + self.DIGIT) @ token).optimize()
         other_end = ((self.VSIGMA + (self.VCHAR - self.DIGIT)) @ token).optimize()
         boundary = other_end + separator | (digit_end | grouped) + self.DELETE_EXTRA_SPACE
-        loop = (whole + separator | digit_end.star + boundary).star
-        tokens = loop + (whole | digit_end.star + (token | grouped))
+        # Require a boundary after 시 so a range cannot consume the start of 시간이.
+        hour_range = add_weight(clock.hour_range_tagger, 1.1)
+        loop = (whole + separator | hour_range + self.DELETE_EXTRA_SPACE | digit_end.star + boundary).star
+        tokens = loop + (whole | hour_range | digit_end.star + (token | grouped))
         self.tagger = self.DELETE_SPACE + tokens + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
         self.verbalizer = self.join_tokens(self.verbalizer_union(rules), (word.verbalizer,))
