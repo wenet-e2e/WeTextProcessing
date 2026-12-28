@@ -184,6 +184,17 @@ def test_dae_counter_kept(normalizer, source, expected):
 
 
 @pytest.mark.parametrize("source,expected", [
+    ("양 팀은", "양 팀은"),
+    ("양 팀", "양 팀"),
+    ("고양 팀은", "고양 팀은"),
+    ("김 양", "김 ms."),
+])
+def test_both_teams_and_honorific(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
+@pytest.mark.parametrize("source,expected", [
     ("열대 우림을 따라", "열대 우림을 따라"),
     ("열대 저기압", "열대 저기압"),
     ("열대 폭풍인", "열대 폭풍인"),
