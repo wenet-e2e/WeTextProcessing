@@ -90,7 +90,9 @@ class Measure(Processor):
 
         graph_unit = pynini.string_file(get_abs_path("english/data/measure/unit.tsv"))
         if not self.deterministic:
-            graph_unit |= pynini.string_file(get_abs_path("english/data/measure/unit_alternatives.tsv"))
+            # Prefer the name of a unit to its letters: 5 TB is "five terabytes" before "five TB".
+            names = pynini.string_file(get_abs_path("english/data/measure/unit_alternatives.tsv"))
+            graph_unit |= pynutil.add_weight(names, -0.01)
 
         graph_unit |= pynini.compose(
             self.TO_LOWER.plus + (self.ALPHA | self.TO_LOWER) + (self.ALPHA | self.TO_LOWER).star,
@@ -103,12 +105,18 @@ class Measure(Processor):
 
         optional_graph_negative = (self.tag_field("negative", pynini.cross("-", "true")) + self.INSERT_SPACE).ques
 
-        graph_unit2 = pynini.cross("/", "per") + self.DELETE_ZERO_OR_ONE_SPACE + pynutil.insert(" ") + graph_unit
+        # A lone h, s or m is read as a letter ("iPhone 5s"), but it is a unit in rates such as km/h and m/s.
+        rate_time = pynini.string_map([("h", "hour"), ("s", "second"), ("s²", "second squared")])
+        rate_unit = plurals._priority_union(rate_time, graph_unit, self.VCHAR.star)
+        graph_unit2 = pynini.cross("/", "per") + self.DELETE_ZERO_OR_ONE_SPACE + pynutil.insert(" ") + rate_unit
 
         optional_graph_unit2 = (self.DELETE_ZERO_OR_ONE_SPACE + pynutil.insert(" ") + graph_unit2).ques
+        speed = pynutil.insert(" ") + pynini.cross("/", "per") + pynutil.insert(" ") + rate_time
 
-        self.unit_plural_graph = graph_unit_plural + optional_graph_unit2 | graph_unit2
-        self.unit_singular_graph = graph_unit + optional_graph_unit2 | graph_unit2
+        self.unit_plural_graph = plurals._priority_union(
+            pynini.cross("m", "meters") + speed, graph_unit_plural + optional_graph_unit2 | graph_unit2, self.VCHAR.star)
+        self.unit_singular_graph = plurals._priority_union(
+            pynini.cross("m", "meter") + speed, graph_unit + optional_graph_unit2 | graph_unit2, self.VCHAR.star)
         unit_plural = self.tag_field("units", self.unit_plural_graph)
         unit_singular = self.tag_field("units", self.unit_singular_graph)
 

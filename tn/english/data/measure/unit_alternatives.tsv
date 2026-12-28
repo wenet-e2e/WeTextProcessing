@@ -4,39 +4,36 @@ cd	candela
 da	dalton
 eb	exabyte
 gb	gigabyte
-g	gram
+g	gram	0.02
 gl	gigaliter
 ha	hectare
-h	hour
+h	hour	0.02
 hl	hectoliter
 hp	horsepower
-hp	horsepower
-kb	kilobit
+kb	kilobit	0.02
 kb	kilobyte
-ma	megaampere
-mA	megaampere
+ma	megaampere	0.02
 ma	milliampere
 mA	milliampere
 mb	megabyte
 mc	megacoulomb
 mf	megafarad
-m	meter
-m	minute
+m	meter	0.02
+m	minute	0.02
 mm	millimeter
-mm	millimeter
-mm	millimeter
-ms	megasecond
-ms	mega siemens
+ms	megasecond	0.02
+ms	mega siemens	0.02
 ms	millisecond
 mv	millivolt
 mV	millivolt
 mw	megawatt
-mW	megawatt
+mW	milliwatt
 pb	petabyte
-pg	petagram
-ps	petasecond
-s	second
-tb	terabyte
+pg	petagram	0.02
+pg	picogram
+ps	petasecond	0.02
+ps	picosecond
+s	second	0.02
 tb	terabyte
 yb	yottabyte
 zb	zettabyte

@@ -5,3 +5,14 @@
 2788 San Tomas Expy, Santa Clara, CA 95051 => twenty seven eighty eight San Tomas Expressway, Santa Clara, California nine five oh five one
 2-3 °C => two to three degrees Celsius
 2 * 10 μm => two times ten micrometers
+100 km/h => one hundred kilometers per hour
+1 m/s => one meter per second
+9.8 m/s² => nine point eight meters per second squared
+3 MB/s => three megabytes per second
+5 TB => five terabytes
+5 mA => five milliamperes
+5 mW => five milliwatts
+5 MW => five megawatts
+5 ms => five milliseconds
+5 KB => five kilobytes
+5s => five S
