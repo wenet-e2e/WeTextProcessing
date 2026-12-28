@@ -241,6 +241,22 @@ def test_management_and_separate_numbers(normalizer, source, expected):
     assert normalizer.normalize_with_mapping(source).output_text == expected
 
 
+@pytest.mark.parametrize("source,expected", [
+    ("만 오백", "10500"),
+    ("이백오십만 삼천", "2503000"),
+    ("삼억 이천만 오백", "320000500"),
+    ("마이너스 이만 삼천", "-23000"),
+    ("만 이천 원", "₩12000"),
+    ("이억 오천만 원", "₩250000000"),
+    ("십이만 삼천 킬로미터", "123000 km"),
+    ("만 십팔 세", "10000 18 세"),
+    ("십만 이상", "100000 이상"),
+])
+def test_space_after_magnitude_unit(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
 def test_zero_is_three_tokens(normalizer):
     parser = normalizer.token_parser()
     parser.parse(normalizer.tag("영영영"))
