@@ -38,6 +38,7 @@ class Cardinal(Processor):
         thousand = (pynini.cross("1", "천") | other_digit + insert("천")) + (
             delete("0").star | hundred | delete("0").star + small)
         small = (small | self.DIGIT**3 @ hundred | self.DIGIT**4 @ thousand).optimize()
+        self.chapter_verse = small + "장" + self.DELETE_EXTRA_SPACE + small + "절" + pynini.accep("대로").ques
         padded = (self.DIGIT**4 @ (delete("0").star + small)).optimize()
 
         # Each four-digit block is consumed once; zero blocks omit their scale.
@@ -80,6 +81,7 @@ class Cardinal(Processor):
         counter = self.tag_field("integer", self.native) + insert(" ") + self.tag_field("counter", self.counters)
         serial = self.tag_field("signal", self.signals) + self.DELETE_SPACE + insert(" ")
         serial += self.tag_field("serial", self.serial)
+        self.chapter_verse_tagger = self.add_tokens(self.tag_field("chapter_verse", self.chapter_verse))
         self.tagger = self.add_tokens(signed | parens | counter | serial)
 
     def build_verbalizer(self):
@@ -88,4 +90,5 @@ class Cardinal(Processor):
             "counter", self.counters, leading_space=True)
         serial = self.verbalize_field("signal", self.signals) + insert(" ")
         serial += self.verbalize_field("serial", self.serial, leading_space=True)
-        self.verbalizer = self.delete_tokens(self.sign_verbalizer.ques + (integer | counter) | serial)
+        reference = self.verbalize_field("chapter_verse", self.chapter_verse)
+        self.verbalizer = self.delete_tokens(self.sign_verbalizer.ques + (integer | counter) | serial | reference)
