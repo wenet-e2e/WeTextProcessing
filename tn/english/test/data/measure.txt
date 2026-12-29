@@ -16,3 +16,13 @@
 5 ms => five milliseconds
 5 KB => five kilobytes
 5s => five S
+5 MA => five megaamperes
+5 Pg => five petagrams
+5 pg => five picograms
+5 Ps => five petaseconds
+5 ps => five picoseconds
+5 kb => five kilobits
+5 kB => five kilobytes
+5 m / s => five meters per second
+1 m/ s => one meter per second
+9.8 m /s² => nine point eight meters per second squared

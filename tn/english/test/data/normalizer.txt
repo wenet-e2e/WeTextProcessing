@@ -10,3 +10,4 @@ The HTML tag <p> defines a paragraph. => The HTML tag <p> defines a paragraph.
 "hello" => "hello"
 (hello) => (hello)
 the 1960s and 1970s, the mid-1990s and the 1980s-1990s => the nineteen sixties and nineteen seventies, the mid nineteen nineties and the nineteen eighties to nineteen nineties
+We ran 5 miles in 2 hours => We ran five miles in two hours

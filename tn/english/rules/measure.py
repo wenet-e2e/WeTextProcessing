@@ -94,10 +94,14 @@ class Measure(Processor):
             names = pynini.string_file(get_abs_path("english/data/measure/unit_alternatives.tsv"))
             graph_unit |= pynutil.add_weight(names, -0.01)
 
-        graph_unit |= pynini.compose(
+        folded = pynini.compose(
             self.TO_LOWER.plus + (self.ALPHA | self.TO_LOWER) + (self.ALPHA | self.TO_LOWER).star,
             graph_unit,
         ).optimize()
+
+        # Exact symbols such as MA and MW take precedence over case folding.
+        exact = pynini.arcmap(graph_unit, map_type="rmweight").project("input").optimize()
+        graph_unit |= (self.VCHAR.star - exact) @ folded
 
         graph_unit_plural = graph_unit @ SINGULAR_TO_PLURAL
         self.graph_unit = graph_unit
@@ -108,10 +112,11 @@ class Measure(Processor):
         # A lone h, s or m is read as a letter ("iPhone 5s"), but it is a unit in rates such as km/h and m/s.
         rate_time = pynini.string_map([("h", "hour"), ("s", "second"), ("s²", "second squared")])
         rate_unit = plurals._priority_union(rate_time, graph_unit, self.VCHAR.star)
-        graph_unit2 = pynini.cross("/", "per") + self.DELETE_ZERO_OR_ONE_SPACE + pynutil.insert(" ") + rate_unit
-
-        optional_graph_unit2 = (self.DELETE_ZERO_OR_ONE_SPACE + pynutil.insert(" ") + graph_unit2).ques
-        speed = pynutil.insert(" ") + pynini.cross("/", "per") + pynutil.insert(" ") + rate_time
+        per = pynini.cross("/", "per") + self.DELETE_ZERO_OR_ONE_SPACE + pynutil.insert(" ")
+        graph_unit2 = per + rate_unit
+        separator = self.DELETE_ZERO_OR_ONE_SPACE + pynutil.insert(" ")
+        optional_graph_unit2 = (separator + graph_unit2).ques
+        speed = separator + per + rate_time
 
         self.unit_plural_graph = plurals._priority_union(
             pynini.cross("m", "meters") + speed, graph_unit_plural + optional_graph_unit2 | graph_unit2, self.VCHAR.star)

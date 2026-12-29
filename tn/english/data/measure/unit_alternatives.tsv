@@ -10,9 +10,10 @@ ha	hectare
 h	hour	0.02
 hl	hectoliter
 hp	horsepower
-kb	kilobit	0.02
-kb	kilobyte
-ma	megaampere	0.02
+kb	kilobit
+kB	kilobyte
+KB	kilobyte
+MA	megaampere
 ma	milliampere
 mA	milliampere
 mb	megabyte
@@ -27,11 +28,12 @@ ms	millisecond
 mv	millivolt
 mV	millivolt
 mw	megawatt
+MW	megawatt
 mW	milliwatt
 pb	petabyte
-pg	petagram	0.02
+Pg	petagram
 pg	picogram
-ps	petasecond	0.02
+Ps	petasecond
 ps	picosecond
 s	second	0.02
 tb	terabyte
