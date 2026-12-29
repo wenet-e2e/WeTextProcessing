@@ -122,10 +122,10 @@ class Normalizer(Processor):
         space = self.DELETE_EXTRA_SPACE
         units = union("장", "권")
         number = cardinal.integer_tagger
-        separator = union("·", "・", "ㆍ", ",", "、", "/", "~")
+        separator = union("·", "・", "ㆍ", ",", "、", "/", "~", "–", "—")
         particle = union("과", "이나")
         connective = particle | union("이랑", "하고", "부터", "에서")
-        conjunction = union("및", "또는", "혹은")
+        conjunction = union("및", "또는", "혹은", "내지")
         between = self.NOT_SPACE.star + cardinal.marks.plus + "제"
         # Cheaper than a word that ends in 제, so 제1권과제2권을 does not read 두권을.
         joined = add_weight((units + connective + "제") @ word.tagger, 98)
@@ -139,10 +139,17 @@ class Normalizer(Processor):
             return word_only | add_weight((counters + (ending @ trailing)) @ word.tagger, 99.9)
 
         # A shared 제 and a space after 제 are accepted only before 장 and 권.
-        shared = tag(units.ques + separator) + space.ques + number | tag(units).ques + cardinal.minus_tagger
+        shared = tag(units.ques + separator) + space.ques + number
         # Counters take 과 and 이나 at no cost, so a list of 권과 must not cost more than 두권과.
         shared |= ((units + particle) @ word.tagger | tag(units.ques + connective)) + space.ques + number
-        shared |= units @ word.tagger + space + tag(conjunction) + space + number
+        # The unit may appear only on the last item (제1, 2 및 3장을).
+        unit = (units @ word.tagger).ques
+        shared |= unit + space + tag(conjunction) + space + number
+        # A space before the mark makes it a separate token. Keep the spoken range marker 〜.
+        shared |= unit + space + tag(separator) + space.ques + number
+        shared |= unit + space.ques + ("〜" @ Punctuation().tagger) + space.ques + number
+        minus = ("-" + self.DELETE_SPACE + self.VSIGMA) @ cardinal.minus_tagger
+        shared |= unit + space.ques + minus
         to_unit = shared | any_link + space + number
         unit_to_unit = shared | unit_link + space + number
         to_any = any_link + number | to_unit + unit_to_unit.star + unit_link + number
