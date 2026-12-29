@@ -21,7 +21,7 @@ from tn.utils import get_abs_path
 
 
 class Cardinal(Processor):
-    """Cardinals up to 9999, e.g. ``9837`` -> ``تسعة اَلاف وثمان مئة وسبعة وثلاثون``.
+    """Cardinals below 10^12, e.g. ``9837`` -> ``تسعة اَلاف وثمان مئة وسبعة وثلاثون``.
 
     The tagger keeps the written digits (and an optional ``-``); the
     verbalizer spells them out. Every place value consumes exactly one digit.
@@ -64,14 +64,34 @@ class Cardinal(Processor):
         ) + hundred_tail
         self.hundreds = hundreds.optimize()
 
-        thousand_tail = tail(3, [self.hundreds, two_digits, digit])
-        thousands = pynini.union(
-            pynini.cross("1", "ألف"),
-            pynini.cross("2", "ألفان"),
-            digit_1000 + insert(" اَلاف"),
-        ) + thousand_tail
+        below_thousand = (self.below_hundred | self.hundreds).optimize()
 
-        self.graph = (self.below_hundred | self.hundreds | thousands).optimize()
+        # The counted noun is plural after 3..10, also at the end of a larger
+        # count: 103000 -> مئة وثلاثة اَلاف, but 100000 -> مئة ألف.
+        nonzero = self.DIGIT - "0"
+        plural = self.DIGIT.ques + ("0" + (self.DIGIT - "0" - "1" - "2") | "10")
+        plural |= pynini.union(*"3456789")
+        singular = pynini.difference(nonzero + self.DIGIT**(0, 2), pynini.union(plural, "1", "2", "200"))
+
+        def scale(noun, few):
+            """Counts 1..999 of a power of thousand."""
+            return pynini.union(
+                pynini.cross("1", noun),
+                pynini.cross("2", noun + "ان"),
+                pynini.cross("200", "مئتا " + noun),
+                plural @ below_thousand + insert(" " + few),
+                singular @ below_thousand + insert(" " + noun),
+            ).optimize()
+
+        padded = delete("0").star + nonzero + self.DIGIT.star
+        graph = below_thousand
+        rest = tail(3, [self.hundreds, two_digits, digit])
+        for noun, few in (("ألف", "اَلاف"), ("مليون", "ملايين"), ("مليار", "مليارات")):
+            count = scale(noun, few)
+            graph |= count + rest
+            rest = (delete("000") + rest | conjunction + (self.DIGIT**3 @ padded @ count) + rest).optimize()
+
+        self.graph = graph.optimize()
         self.graph_with_leading_zeros = (delete("0").star + self.graph).optimize()
         self.sign = pynini.cross("-", "سالب ")
 
