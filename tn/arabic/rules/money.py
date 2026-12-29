@@ -55,6 +55,7 @@ class Money(Processor):
 
     def build_graphs(self):
         number = self.cardinal.graph_with_leading_zeros
+        before_noun = self.cardinal.graph_before_noun
         nonzero = self.DIGIT - "0"
         self.majors = first_labels("arabic/data/money/currency_major.tsv")
         self.locals = first_labels("arabic/data/money/local_currency.tsv")
@@ -62,8 +63,8 @@ class Money(Processor):
         self.minor_plural = first_labels("arabic/data/money/currency_minor_plural.tsv")
 
         integer = self.DIGIT.plus - "0"
-        self.integer = (integer @ number).optimize()
-        self.integer_not_one = ((integer - "1") @ number).optimize()
+        self.integer = (integer @ before_noun).optimize()
+        self.integer_not_one = ((integer - "1") @ before_noun).optimize()
         # Minor digits keep at most two significant places: 5 -> 50, 05 -> 5, 500 -> 50.
         minor_digits = self.DIGIT.star + nonzero + delete("0").star
         minor_digits @= delete("0") + nonzero | nonzero + insert("0") | nonzero + self.DIGIT

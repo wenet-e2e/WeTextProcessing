@@ -76,5 +76,14 @@ class Measure(Processor):
         sign = self.verbalize_field("negative", cardinal.sign) + delete(" ")
         integer = self.verbalize_field("integer", cardinal.graph_with_leading_zeros)
         quantity = sign.ques + (integer | self.decimal.verbalize_number()) | self.fraction.verbalize_number()
-        units = self.verbalize_field("units", self.units, True) | self.verbalize_field("letters", self.letters, True)
-        self.verbalizer = self.delete_tokens(quantity + insert(" ") + units)
+        letters = self.verbalize_field("letters", self.letters, True)
+        # Only a counted noun takes the construct form, not "في المائة" or "في متر".
+        preposition = "في " + self.VSIGMA
+        phrases = self.verbalize_field("units", self.units @ preposition, True)
+        nouns = self.verbalize_field("units", self.units @ pynini.difference(self.VSIGMA, preposition), True)
+        integer_before_noun = self.verbalize_field("integer", cardinal.graph_before_noun)
+        quantity_before_noun = sign.ques + (integer_before_noun | self.decimal.verbalize_number())
+        quantity_before_noun |= self.fraction.verbalize_number()
+        graph = quantity + insert(" ") + (phrases | letters)
+        graph |= quantity_before_noun + insert(" ") + nouns
+        self.verbalizer = self.delete_tokens(graph)

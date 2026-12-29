@@ -95,6 +95,13 @@ class Cardinal(Processor):
         self.graph_with_leading_zeros = (delete("0").star + self.graph).optimize()
         self.sign = pynini.cross("-", "سالب ")
 
+        # A final dual loses its nun before the counted noun:
+        # 2000000 -> مليونان, but $2000000 -> مليونا دولار.
+        dual = pynini.union("مئتا", "ألفا", "مليونا", "مليارا")
+        construct = self.VSIGMA + dual + delete("ن")
+        construct |= pynini.difference(self.VSIGMA, self.VSIGMA + dual + "ن")
+        self.graph_before_noun = (self.graph_with_leading_zeros @ construct).optimize()
+
     def build_tagger(self):
         negative = self.tag_field("negative", self.sign) + insert(" ")
         integer = self.tag_field("integer", self.graph_with_leading_zeros)
