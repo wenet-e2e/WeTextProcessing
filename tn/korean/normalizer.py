@@ -85,8 +85,8 @@ class Normalizer(Processor):
         digit_end = ((self.VSIGMA + self.DIGIT) @ token).optimize()
         other_end = ((self.VSIGMA + (self.VCHAR - self.DIGIT)) @ token).optimize()
         boundary = other_end + separator | (digit_end | grouped) + self.DELETE_EXTRA_SPACE
-        # Require a boundary after 시 or 절 to avoid splitting 시간이 or 절지.
-        standalone = add_weight(clock.hour_range_tagger | cardinal.chapter_verse_tagger, 1.1)
+        # Require a boundary after 시, 년 or 절 to avoid splitting 시간이, 년대 or 절지.
+        standalone = add_weight(clock.hour_range_tagger | calendar.year_range_tagger | cardinal.chapter_verse_tagger, 1.1)
         loop = (whole + separator | standalone + self.DELETE_EXTRA_SPACE | digit_end.star + boundary).star
         tokens = loop + (whole | standalone | digit_end.star + (token | grouped))
         self.tagger = self.DELETE_SPACE + tokens + self.DELETE_SPACE
