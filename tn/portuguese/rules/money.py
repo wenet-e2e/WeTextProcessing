@@ -62,7 +62,6 @@ class Money(Processor):
         ends_scale = self.VSIGMA + " " + scale_words
         one = pynini.accep("1") @ number
         one_fem = pynini.accep("1") @ number_fem
-        other_decimal = pynini.difference(self.VSIGMA, "1") @ number
 
         def before_noun(graph):
             graph = pynini.difference(self.VSIGMA, "1") @ graph
@@ -95,26 +94,25 @@ class Money(Processor):
         def currency(graph):
             return self.verbalize_field("currency_maj", graph, leading_space=True)
 
-        singular = pynini.string_map(majors)
         feminine = [(symbol, word) for symbol, word in majors if word in FEMININE_CURRENCIES]
         masculine = [(symbol, word) for symbol, word in majors if word not in FEMININE_CURRENCIES]
-        plural = pynini.string_map([(symbol, major_plural[word]) for symbol, word in majors])
         comma = insert(" " + decimal.separator + " ")
-        quantity_v = insert(" ") + self.verbalize_field("quantity", quantity, leading_space=True)
         graphs = []
-        # R$ 1,00 -> um real; £ 2 -> duas libras esterlinas; R$ 1000000 -> um milhão de reais
-        for rows, one_v, other_v in ((masculine, one, other), (feminine, one_fem, other_fem)):
+        for rows, graph, one_v, other_v in (
+            (masculine, number, one, other), (feminine, number_fem, one_fem, other_fem)
+        ):
             names = pynini.string_map(rows)
             plural_names = pynini.string_map([(symbol, major_plural[word]) for symbol, word in rows])
             graphs.append(integer(one_v) + fraction(delete(zero_cents)).ques + insert(" ") + currency(names))
             graphs.append(integer(other_v) + fraction(delete(zero_cents)).ques + insert(" ") + currency(plural_names))
-        graphs += [
-            # R$ 1,234 -> um vírgula dois três quatro real
-            integer(one) + comma + fraction(fraction_decimal) + insert(" ") + currency(singular),
-            integer(other_decimal) + comma + fraction(fraction_decimal) + insert(" ") + currency(plural),
-            # R$ 1,5 milhões -> um vírgula cinco milhões de reais
-            integer(number) + (comma + fraction(fractional)).ques + quantity_v + insert(" ") + currency(plural),
-        ]
+            decimal_tail = comma + fraction(fraction_decimal) + insert(" ")
+            graphs.append(integer(one_v) + decimal_tail + currency(names))
+            graphs.append(integer(pynini.difference(self.VSIGMA, "1") @ graph) + decimal_tail + currency(plural_names))
+            # "mil" agrees with the currency, while "milhões" and larger nouns are masculine.
+            for count, scale in ((graph, pynini.accep("mil")), (number, scale_words @ quantity)):
+                amount = integer(count) + (comma + fraction(fractional)).ques
+                scale_v = self.verbalize_field("quantity", scale, leading_space=True)
+                graphs.append(amount + insert(" ") + scale_v + insert(" ") + currency(plural_names))
         for symbol, word in majors:
             drop = currency(delete(symbol))
             minor = minors[symbol]
