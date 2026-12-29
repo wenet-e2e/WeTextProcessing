@@ -50,6 +50,7 @@ class Normalizer(Processor):
         word = Word()
         calendar = Date(cardinal)
         clock = Time(cardinal)
+        telephone = Telephone()
         rules = (
             RuleSpec(cardinal, 1.1),
             RuleSpec(calendar, 1.1),
@@ -62,7 +63,7 @@ class Normalizer(Processor):
             RuleSpec(Measure(cardinal, decimal, fraction), 1.1),
             RuleSpec(Punctuation(), 1.0),
             RuleSpec(WhiteList(cardinal), 1.1),
-            RuleSpec(Telephone(), 1.1),
+            RuleSpec(telephone, 1.1),
             RuleSpec(Electronic(cardinal), 1.11),
         )
         comma_number = self.VSIGMA + "," + self.VSIGMA
@@ -104,6 +105,8 @@ class Normalizer(Processor):
         boundary = other_end + separator | (digit_end | grouped) + self.DELETE_EXTRA_SPACE
         # Require a boundary after 시, 년 or 절 to avoid splitting 시간이, 년대 or 절지.
         standalone = add_weight(clock.hour_range_tagger | calendar.year_range_tagger | cardinal.chapter_verse_tagger, 1.1)
+        # A parenthesized exchange must not consume part of a longer digit run on either side.
+        standalone |= add_weight(telephone.exchange_tagger, 1.1) + nonnumeric_start.ques
         loop = (whole + separator | standalone + self.DELETE_EXTRA_SPACE | digit_end.star + boundary).star
         tokens = loop + (whole | standalone | digit_end.star + (token | grouped))
         # 제 before a space is not cut out of a word, so 어제 1권과 2권을 does not become 어 and 제 1권.

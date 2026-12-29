@@ -37,6 +37,8 @@ class Telephone(Processor):
 
         country = self.tag_field("country_code", self.country_code)
         country += delete(pynini.union("-", " ")).ques + self.DELETE_SPACE + insert(" ")
-        self.tagger = self.add_tokens(country.ques + self.tag_field("number_part", self.number_part))
+        self.tagger = self.add_tokens(country.ques + self.tag_field("number_part", separated + digit**4))
+        exchange_number = self.tag_field("number_part", parenthesized + digit**4)
+        self.exchange_tagger = self.add_tokens(country.ques + exchange_number)
         country = self.verbalize_field("country_code", self.country_code) + delete(" ") + insert(" ")
         self.verbalizer = self.delete_tokens(country.ques + self.verbalize_field("number_part", self.number_part))
