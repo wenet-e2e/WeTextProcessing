@@ -189,3 +189,20 @@ def test_raw_money_fields(normalizer):
 ])
 def test_round_millions_before_a_noun(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("20 °C", "veinte grados centígrados"),
+    ("1°C", "un grado centígrado"),
+    ("-8° C", "menos ocho grados centígrados"),
+    ("20,5 ºC", "veinte coma cinco grados centígrados"),
+    ("100 °F", "cien grados fahrenheit"),
+    ("-1ºF", "menos un grado fahrenheit"),
+    ("-2,5 °F.", "menos dos coma cinco grados fahrenheit."),
+    ("40 ° f", "cuarenta grados fahrenheit"),
+    ("28° Cuidado", "vigesimoctavo Cuidado"),
+    ("20°Feliz", "20°Feliz"),
+    ("28°", "vigesimoctavo"),
+])
+def test_degree_signs(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
