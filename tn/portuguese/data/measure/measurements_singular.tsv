@@ -29,8 +29,6 @@ l	litro
 ml	mililitro
 kgf	quilograma força
 %	por cento
-°F	fahrenheit
-°C	celsius
 °F	grau fahrenheit
 °C	grau celsius
 Hz	hertz
@@ -63,4 +61,4 @@ L	litro
 ML	mililitro
 M2	metro quadrado
 M^2	metro quadrado
-C	celsius
+C	grau celsius

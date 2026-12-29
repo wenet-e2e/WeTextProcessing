@@ -193,3 +193,30 @@ def test_whitespace_only_input(normalizer, written):
     mapped = normalizer.normalize_with_mapping(written, nbest=3, include_identity=True)
     assert [result.output_text for result in mapped] == [""]
     assert all(mapping.output_text == "" for mapping in mapped[0].mappings)
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("£1", "uma libra esterlina"),
+    ("£2", "duas libras esterlinas"),
+    ("200 £", "duzentas libras esterlinas"),
+    ("£2000", "duas mil libras esterlinas"),
+    ("£1,50", "uma libra esterlina e cinquenta centavos"),
+    ("£21,00", "vinte e uma libras esterlinas"),
+    ("£0,50", "cinquenta centavos"),
+    ("£2000000", "dois milhões de libras esterlinas"),
+    ("£2 milhões", "dois milhões de libras esterlinas"),
+    ("€2", "dois euros"),
+    ("R$ 200", "duzentos reais"),
+])
+def test_pounds_are_feminine(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("1 °C", "um grau celsius"),
+    ("-1 °C", "menos um grau celsius"),
+    ("1 °F", "um grau fahrenheit"),
+    ("20 °F", "vinte graus fahrenheit"),
+])
+def test_one_degree(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
