@@ -25,6 +25,7 @@ from itn.korean.rules.money import Money
 from itn.korean.rules.ordinal import Ordinal
 from itn.korean.rules.telephone import Telephone
 from itn.korean.rules.time import Time
+from itn.korean.rules.utils import josa_graph
 from itn.korean.rules.whitelist import Whitelist
 from itn.korean.rules.word import Word
 from tn.processor import Processor, RuleSpec
@@ -73,15 +74,19 @@ class InverseNormalizer(Processor):
         classify = self.tagger_union(rules)
         # Require a word boundary for durations so 중요한 시간 cannot become 중요 1시간.
         duration = add_weight(ordinal.duration_tagger, 1.1)
-        # Do not read the fractional digits of 1.5억 달러 as a separate 5억 달러.
-        written_money = add_weight(money.written_tagger, 1.1)
-        # A spaced fraction must not take just the 이 from 십 분의 이야기.
         # Attached to a finished token, 만 is the particle "only" (오 분만), not another 10000.
         # After a bare cardinal it stays a magnitude, so 이만 삼만 cannot become 이만 삼 and 만.
         finished = self.tagger_union([spec for spec in rules if spec.rule is not cardinal]) | duration
         particle = add_weight(word.add_tokens(word.tag_field("value", union("만", "만이"))), 1.0)
         with_particle = finished + particle
-        group = (classify | duration | written_money + particle.ques | with_particle) + (classify | with_particle).star
+        group = (classify | duration | with_particle) + (classify | with_particle).star
+        # Keep written amounts from starting inside 1.5억 달러 or ending inside 100만 원주민.
+        written_money = add_weight(money.written_tagger, 1.1)
+        josa = josa_graph() | "만이"
+        punctuation = self.PUNCT + self.NOT_SPACE.star
+        ending = word.add_tokens(word.tag_field("value", josa | josa.ques + punctuation))
+        group |= written_money + add_weight(ending, 1.0).ques
+        # A spaced fraction must not take just the 이 from 십 분의 이야기.
         group |= add_weight(fraction.spaced_tagger, 1.0)
         self.tagger = self.DELETE_SPACE + group + (delete(self.SPACE.plus) + group).star + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
