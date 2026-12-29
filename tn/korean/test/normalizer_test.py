@@ -40,6 +40,30 @@ def normalizer(shared_pipeline):
     return shared_pipeline(Normalizer)
 
 
+@pytest.mark.parametrize("written, spoken", [
+    ("041(334)7112", "영사일 삼삼사 칠일일이"),
+    ("02(1234)5678", "영이 일이삼사 오육칠팔"),
+])
+def test_parenthesized_exchange(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    result = normalizer.normalize_with_mapping(written)
+    assert result.output_text == spoken
+    mapping, = result.mappings
+    assert mapping.token_type == "telephone"
+    assert mapping.input_text == written
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("2024(123)2025", "이천이십사 마이너스 백이십삼 이천이십오"),
+    ("041(334)71123", "영 사십일 마이너스 삼백삼십사 칠만천백이십삼"),
+])
+def test_parenthesized_exchange_boundaries(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    result = normalizer.normalize_with_mapping(written)
+    assert result.output_text == spoken
+    assert all(mapping.token_type != "telephone" for mapping in result.mappings)
+
+
 def test_original_fixture_count_and_trailing_spaces():
     assert len(CASES) == 395
     assert CASES[68].values == ("2024년", "이천이십사년 ")

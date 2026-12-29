@@ -50,6 +50,7 @@ class Normalizer(Processor):
         word = Word()
         calendar = Date(cardinal)
         clock = Time(cardinal)
+        telephone = Telephone()
         rules = (
             RuleSpec(cardinal, 1.1),
             RuleSpec(calendar, 1.1),
@@ -62,7 +63,7 @@ class Normalizer(Processor):
             RuleSpec(Measure(cardinal, decimal, fraction), 1.1),
             RuleSpec(Punctuation(), 1.0),
             RuleSpec(WhiteList(cardinal), 1.1),
-            RuleSpec(Telephone(), 1.1),
+            RuleSpec(telephone, 1.1),
             RuleSpec(Electronic(cardinal), 1.11),
         )
         comma_number = self.VSIGMA + "," + self.VSIGMA
@@ -107,6 +108,8 @@ class Normalizer(Processor):
         # Keep the clock reading unless a loss verb follows the score and its particle.
         loss = union("패하", "패한", "패해", "패했", "패할") + self.NOT_SPACE.star
         standalone |= add_weight(cardinal.score_tagger + self.DELETE_EXTRA_SPACE + (loss @ word.tagger), 101.1)
+        # A parenthesized exchange must not consume part of a longer digit run on either side.
+        standalone |= add_weight(telephone.exchange_tagger, 1.1) + nonnumeric_start.ques
         loop = (whole + separator | standalone + self.DELETE_EXTRA_SPACE | digit_end.star + boundary).star
         tokens = loop + (whole | standalone | digit_end.star + (token | grouped))
         # 제 before a space is not cut out of a word, so 어제 1권과 2권을 does not become 어 and 제 1권.
