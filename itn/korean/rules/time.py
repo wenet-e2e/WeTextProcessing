@@ -33,6 +33,7 @@ class Time(Processor):
         minute = number | half
         prefix = union("오전", "오후", "새벽", "아침")
         suffix = union("전", "후")
+        approximate = union("쯤", "쯤에")
         space = self.DELETE_SPACE
         h = self.tag_field("hours", hours) + delete(" ").ques + delete("시")
         m = self.tag_field("minutes", number) + delete(" ").ques + delete("분")
@@ -40,12 +41,14 @@ class Time(Processor):
         s = self.tag_field("seconds", number) + delete(" ").ques + delete("초")
         boundary = space + insert(" ")
         hm = h + (boundary + m).ques
-        regular = hm + (boundary + s).ques
-        regular |= (self.tag_field("minutes", number) + delete(" ").ques + delete("분")) + (boundary + s).ques
+        clock = hm + (boundary + s).ques
+        regular = clock | (self.tag_field("minutes", number) + delete(" ").ques + delete("분")) + (boundary + s).ques
         regular |= s
         prefix_tag = (self.tag_field("prefix", prefix) + boundary).ques
         suffix_tag = (boundary + self.tag_field("suffix", suffix)).ques
-        self.tagger = self.add_tokens(prefix_tag + regular + suffix_tag)
+        # A standalone duration such as 삼십분쯤 would lose its unit as a time token.
+        approximate_clock = clock + boundary + self.tag_field("suffix", approximate)
+        self.tagger = self.add_tokens(prefix_tag + (regular + suffix_tag | approximate_clock))
         pad = insert("0") + self.DIGIT | self.DIGIT ** 2
         h_out = self.verbalize_field("hours", hours)
         m_out = self.verbalize_field("minutes", minute @ pad)
@@ -57,5 +60,5 @@ class Time(Processor):
         regular_out |= h_out + colon + m_out + colon + s_out
         regular_out |= m_out | m_out + colon + s_out | s_out
         prefix_out = (self.verbalize_field("prefix", prefix) + delete(" ") + insert(" ")).ques
-        suffix_out = (delete(" ") + insert(" ") + self.verbalize_field("suffix", suffix)).ques
+        suffix_out = (delete(" ") + insert(" ") + self.verbalize_field("suffix", suffix | approximate)).ques
         self.verbalizer = self.delete_tokens(prefix_out + regular_out + suffix_out)
