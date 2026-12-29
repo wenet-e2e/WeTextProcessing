@@ -217,6 +217,31 @@ def test_tropical_and_dae_counter(normalizer, source, expected):
     assert normalizer.normalize_with_mapping(source).output_text == expected
 
 
+@pytest.mark.parametrize("source,expected", [
+    ("10억 달러", "$1000000000"),
+    ("1억 370만 달러", "$103700000"),
+    ("1억 2,000만 원", "₩120000000"),
+    ("1조 2,000억 원", "₩1200000000000"),
+    ("4,200만 유로", "€42000000"),
+    ("3조원", "₩3000000000000"),
+    ("2경 엔", "¥20000000000000000"),
+    ("0만 원", "₩0"),
+    ("십억 달러", "$1000000000"),
+])
+def test_money_with_written_magnitude(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    result = normalizer.normalize_with_mapping(source)
+    assert result.output_text == expected
+    assert [(m.token_type, m.input_text) for m in result.mappings] == [("money", source)]
+
+
+def test_money_with_written_magnitude_boundary(normalizer):
+    assert normalizer.normalize("1.5억달러") == "1.5억달러"
+    assert normalizer.normalize_with_mapping("1.5억달러").output_text == "1.5억달러"
+    result = normalizer.normalize_with_mapping("1.5억 달러")
+    assert "5억 달러" not in [m.input_text for m in result.mappings]
+
+
 @pytest.mark.parametrize("source, expected", [
     ("학대 등의 이유로", "학대 등의 이유로"),
     ("이 유로", "€2"),

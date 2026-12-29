@@ -55,6 +55,7 @@ class InverseNormalizer(Processor):
         ordinal = Ordinal(cardinal)
         decimal = Decimal(cardinal)
         fraction = Fraction(cardinal, decimal)
+        money = Money(decimal)
         word = Word()
         rules = (
             RuleSpec(cardinal, 1.1),
@@ -63,7 +64,7 @@ class InverseNormalizer(Processor):
             RuleSpec(fraction, 1.0),
             RuleSpec(Time(), 1.0),
             RuleSpec(Date(cardinal), 1.1),
-            RuleSpec(Money(decimal), 1.1),
+            RuleSpec(money, 1.1),
             RuleSpec(Telephone(), 1.1),
             RuleSpec(Measure(cardinal), 1.1),
             RuleSpec(Whitelist(), 1.01),
@@ -72,13 +73,15 @@ class InverseNormalizer(Processor):
         classify = self.tagger_union(rules)
         # Require a word boundary for durations so 중요한 시간 cannot become 중요 1시간.
         duration = add_weight(ordinal.duration_tagger, 1.1)
+        # Do not read the fractional digits of 1.5억 달러 as a separate 5억 달러.
+        written_money = add_weight(money.written_tagger, 1.1)
         # A spaced fraction must not take just the 이 from 십 분의 이야기.
         # Attached to a finished token, 만 is the particle "only" (오 분만), not another 10000.
         # After a bare cardinal it stays a magnitude, so 이만 삼만 cannot become 이만 삼 and 만.
         finished = self.tagger_union([spec for spec in rules if spec.rule is not cardinal]) | duration
         particle = add_weight(word.add_tokens(word.tag_field("value", union("만", "만이"))), 1.0)
         with_particle = finished + particle
-        group = (classify | duration | with_particle) + (classify | with_particle).star
+        group = (classify | duration | written_money + particle.ques | with_particle) + (classify | with_particle).star
         group |= add_weight(fraction.spaced_tagger, 1.0)
         self.tagger = self.DELETE_SPACE + group + (delete(self.SPACE.plus) + group).star + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
