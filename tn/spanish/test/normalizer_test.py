@@ -206,3 +206,23 @@ def test_round_millions_before_a_noun(normalizer, written, spoken):
 ])
 def test_degree_signs(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("220 V", "doscientos veinte voltios"),
+    ("1 V", "un voltio"),
+    ("1,5 V", "uno coma cinco voltios"),
+    ("100 W", "cien vatios"),
+    ("5 kW", "cinco kilovatios"),
+    ("100 kWh", "cien kilovatios hora"),
+    ("50 Hz", "cincuenta hercios"),
+    ("2,4 GHz", "dos coma cuatro gigahercios"),
+    ("16 GB", "dieciséis gigabytes"),
+    ("2000000 W", "dos millones de vatios"),
+    ("5 GB/s", "cinco gigabytes por segundo"),
+    ("Felipe V", "Felipe quinto"),
+    ("capítulo V", "capítulo quinto"),
+    ("5 A", "cinco A"),
+])
+def test_electrical_and_data_units(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken

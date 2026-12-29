@@ -265,6 +265,7 @@ def test_measure_dimensions(normalizer, written, spoken):
     ("2kg이나", "이 킬로그램이나"),
     ("3km나", "삼 킬로미터나"),
     ("60km/h나", "육십 킬로미터 퍼 시간이나"),
+    ("83km/h의", "팔십삼 킬로미터 퍼 시간의"),
 ])
 def test_measure_particle(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
@@ -536,3 +537,15 @@ def test_year_range(normalizer, written, spoken):
 def test_year_range_boundaries(normalizer, written):
     assert "년부터" not in normalizer.normalize(written)
     assert "년부터" not in normalizer.normalize_with_mapping(written).output_text
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("1:2로 패하며", "일 대 이로 패하며"),
+    ("0:3으로 패했다.", "영 대 삼으로 패했다."),
+    ("1:2", "한시 이분"),
+    ("1:2로 변경", "한시 이분 로 변경"),
+    ("1:2로 패키지를", "한시 이분 로 패키지를"),
+])
+def test_match_score(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken

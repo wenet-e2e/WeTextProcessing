@@ -105,6 +105,9 @@ class Normalizer(Processor):
         boundary = other_end + separator | (digit_end | grouped) + self.DELETE_EXTRA_SPACE
         # Require a boundary after 시, 년 or 절 to avoid splitting 시간이, 년대 or 절지.
         standalone = add_weight(clock.hour_range_tagger | calendar.year_range_tagger | cardinal.chapter_verse_tagger, 1.1)
+        # Keep the clock reading unless a loss verb follows the score and its particle.
+        loss = union("패하", "패한", "패해", "패했", "패할") + self.NOT_SPACE.star
+        standalone |= add_weight(cardinal.score_tagger + self.DELETE_EXTRA_SPACE + (loss @ word.tagger), 101.1)
         # A parenthesized exchange must not consume part of a longer digit run on either side.
         standalone |= add_weight(telephone.exchange_tagger, 1.1) + nonnumeric_start.ques
         loop = (whole + separator | standalone + self.DELETE_EXTRA_SPACE | digit_end.star + boundary).star

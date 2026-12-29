@@ -39,6 +39,8 @@ class Cardinal(Processor):
             delete("0").star | hundred | delete("0").star + small)
         small = (small | self.DIGIT**3 @ hundred | self.DIGIT**4 @ thousand).optimize()
         self.chapter_verse = small + "장" + self.DELETE_EXTRA_SPACE + small + "절" + pynini.accep("대로").ques
+        point = zero | digit
+        self.score = point + pynini.cross(":", " 대 ") + point + pynini.union("로", "으로")
         padded = (self.DIGIT**4 @ (delete("0").star + small)).optimize()
 
         # Each four-digit block is consumed once; zero blocks omit their scale.
@@ -101,6 +103,7 @@ class Cardinal(Processor):
         counter = self.tag_field("integer", self.native) + insert(" ") + self.tag_field("counter", counters)
         serial = self.tag_field("signal", self.signals) + self.DELETE_SPACE + insert(" ")
         serial += self.tag_field("serial", self.serial)
+        self.score_tagger = self.add_tokens(self.tag_field("score", self.score))
         self.chapter_verse_tagger = self.add_tokens(self.tag_field("chapter_verse", self.chapter_verse))
         # A space after 제 is common before 장 and 권; elsewhere it may be "my" (제 2명의 친구).
         digits = self.input_projection(self.graph)
@@ -117,5 +120,6 @@ class Cardinal(Processor):
         serial = self.verbalize_field("signal", self.signals) + insert(" ")
         serial += self.verbalize_field("serial", self.serial, leading_space=True)
         reference = self.verbalize_field("chapter_verse", self.chapter_verse)
+        reference |= self.verbalize_field("score", self.score)
         reference |= self.verbalize_field("ordinal_reference", self.ordinal_reference)
         self.verbalizer = self.delete_tokens(self.sign_verbalizer.ques + (integer | counter) | serial | reference)
