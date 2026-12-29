@@ -104,6 +104,9 @@ class Normalizer(Processor):
         boundary = other_end + separator | (digit_end | grouped) + self.DELETE_EXTRA_SPACE
         # Require a boundary after 시, 년 or 절 to avoid splitting 시간이, 년대 or 절지.
         standalone = add_weight(clock.hour_range_tagger | calendar.year_range_tagger | cardinal.chapter_verse_tagger, 1.1)
+        # Keep the clock reading unless a loss verb follows the score and its particle.
+        loss = union("패하", "패한", "패해", "패했", "패할") + self.NOT_SPACE.star
+        standalone |= add_weight(cardinal.score_tagger + self.DELETE_EXTRA_SPACE + (loss @ word.tagger), 101.1)
         loop = (whole + separator | standalone + self.DELETE_EXTRA_SPACE | digit_end.star + boundary).star
         tokens = loop + (whole | standalone | digit_end.star + (token | grouped))
         # 제 before a space is not cut out of a word, so 어제 1권과 2권을 does not become 어 and 제 1권.
