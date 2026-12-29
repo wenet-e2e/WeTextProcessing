@@ -25,6 +25,7 @@ from itn.korean.rules.money import Money
 from itn.korean.rules.ordinal import Ordinal
 from itn.korean.rules.telephone import Telephone
 from itn.korean.rules.time import Time
+from itn.korean.rules.utils import josa_graph
 from itn.korean.rules.whitelist import Whitelist
 from itn.korean.rules.word import Word
 from tn.processor import Processor, RuleSpec
@@ -55,6 +56,7 @@ class InverseNormalizer(Processor):
         ordinal = Ordinal(cardinal)
         decimal = Decimal(cardinal)
         fraction = Fraction(cardinal, decimal)
+        money = Money(decimal)
         word = Word()
         rules = (
             RuleSpec(cardinal, 1.1),
@@ -63,7 +65,7 @@ class InverseNormalizer(Processor):
             RuleSpec(fraction, 1.0),
             RuleSpec(Time(), 1.0),
             RuleSpec(Date(cardinal), 1.1),
-            RuleSpec(Money(decimal), 1.1),
+            RuleSpec(money, 1.1),
             RuleSpec(Telephone(), 1.1),
             RuleSpec(Measure(cardinal), 1.1),
             RuleSpec(Whitelist(), 1.01),
@@ -72,13 +74,36 @@ class InverseNormalizer(Processor):
         classify = self.tagger_union(rules)
         # Require a word boundary for durations so 중요한 시간 cannot become 중요 1시간.
         duration = add_weight(ordinal.duration_tagger, 1.1)
-        # A spaced fraction must not take just the 이 from 십 분의 이야기.
         # Attached to a finished token, 만 is the particle "only" (오 분만), not another 10000.
         # After a bare cardinal it stays a magnitude, so 이만 삼만 cannot become 이만 삼 and 만.
         finished = self.tagger_union([spec for spec in rules if spec.rule is not cardinal]) | duration
         particle = add_weight(word.add_tokens(word.tag_field("value", union("만", "만이"))), 1.0)
         with_particle = finished + particle
         group = (classify | duration | with_particle) + (classify | with_particle).star
+        # Keep written amounts from starting inside 1.5억 달러 or ending inside 100만 원주민.
+        written_money = add_weight(money.written_tagger, 1.1)
+        # Match particles to the final syllable in currency.tsv. Final ㄹ takes 로 like a vowel.
+        consonants = union("원", "엔", "안")  # 원, 엔, 위안
+        endings = (
+            (consonants, ("이", "은", "을", "으로")),
+            ("불", ("이", "은", "을", "로")),
+            (self.VCHAR - union(consonants, "불"), ("가", "는", "를", "로")),
+        )
+        amounts = [((self.VSIGMA + final) @ written_money, josa_graph(forms) | "만이") for final, forms in endings]
+
+        def with_ending(punctuation=None):
+            def attach(amount, josa):
+                ending = josa if punctuation is None else josa.ques + punctuation
+                return amount + add_weight(word.add_tokens(word.tag_field("value", ending)), 1.0)
+
+            return union(*(attach(amount, josa) for amount, josa in amounts))
+
+        # A period before digits belongs to an unsupported decimal, as in 1억 원/.5억달러.
+        after_period = ((self.VCHAR - self.DIGIT) + self.VSIGMA) @ group
+        group |= with_ending(self.PUNCT.star + ".") + after_period
+        group |= written_money | with_ending() | with_ending(self.PUNCT.plus)
+        group = with_ending(self.PUNCT.star + (self.PUNCT - ".")).star + group
+        # A spaced fraction must not take just the 이 from 십 분의 이야기.
         group |= add_weight(fraction.spaced_tagger, 1.0)
         self.tagger = self.DELETE_SPACE + group + (delete(self.SPACE.plus) + group).star + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))

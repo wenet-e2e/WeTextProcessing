@@ -217,6 +217,104 @@ def test_tropical_and_dae_counter(normalizer, source, expected):
     assert normalizer.normalize_with_mapping(source).output_text == expected
 
 
+@pytest.mark.parametrize("source,expected", [
+    ("10억 달러", "$1000000000"),
+    ("1억 370만 달러", "$103700000"),
+    ("1억 2,000만 원", "₩120000000"),
+    ("1조 2,000억 원", "₩1200000000000"),
+    ("4,200만 유로", "€42000000"),
+    ("3조원", "₩3000000000000"),
+    ("2경 엔", "¥20000000000000000"),
+    ("0만 원", "₩0"),
+    ("십억 달러", "$1000000000"),
+])
+def test_money_with_written_magnitude(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    result = normalizer.normalize_with_mapping(source)
+    assert result.output_text == expected
+    assert [(m.token_type, m.input_text) for m in result.mappings] == [("money", source)]
+
+
+@pytest.mark.parametrize("source", [
+    "100만 원주민이 살고 있다",
+    "10만 불법 체류자",
+    "10만 엔지니어",
+    "1억 원만한 관계",
+    "10만 원로 회원이 참석했다",
+    "1만 원가 항목을 검토했다",
+    "1만 불가 판정",
+    "1만 원가,",
+    "1만 불가!",
+])
+def test_written_magnitude_before_non_currency_word(normalizer, source):
+    assert normalizer.normalize(source) == source
+    result = normalizer.normalize_with_mapping(source)
+    assert result.output_text == source
+    assert all(m.token_type != "money" for m in result.mappings)
+
+
+@pytest.mark.parametrize("amount,ending,expected", [
+    ("10만 달러", "를", "$100000 를"),
+    ("10만 달러", "로", "$100000 로"),
+    ("10만 원", "이", "₩100000 이"),
+    ("10만 불", "이", "$100000 이"),
+    ("10만 달러", "가", "$100000 가"),
+    ("10만 불", "로부터", "$100000 로부터"),
+    ("10만 엔", "으로!", "¥100000 으로!"),
+    ("10만 위안", "으로부터", "¥100000 으로부터"),
+    ("10만 원", "으로", "₩100000 으로"),
+    ("1억 원", "만", "₩100000000 만"),
+    ("1억 원", "만이", "₩100000000 만이"),
+    ("10억 달러", ",", "$1000000000 ,"),
+    ("10만 달러", "를!", "$100000 를!"),
+])
+def test_written_money_ending(normalizer, amount, ending, expected):
+    source = amount + ending
+    assert normalizer.normalize(source) == expected
+    result = normalizer.normalize_with_mapping(source)
+    assert result.output_text == expected
+    assert [m.input_text for m in result.mappings if m.token_type == "money"] == [amount]
+
+
+@pytest.mark.parametrize("separator,second", [
+    ("/", "십만 원"),
+    ("/", "10만 원"),
+    (",", "십만 원"),
+    (",", "10만 원"),
+    ("만/", "십만 원"),
+    ("만/", "10만 원"),
+    (".", "십만 원"),
+])
+@pytest.mark.parametrize("space", ["", " "])
+def test_money_after_written_amount(normalizer, separator, space, second):
+    source = f"1억 원{separator}{space}{second}"
+    expected = f"₩100000000 {separator} ₩100000"
+    assert normalizer.normalize(source) == expected
+    result = normalizer.normalize_with_mapping(source)
+    assert result.output_text == expected
+    assert [(m.input_text, m.output_text) for m in result.mappings if m.token_type == "money"] == [
+        ("1억 원", "₩100000000"),
+        (second, "₩100000"),
+    ]
+
+
+@pytest.mark.parametrize("space", ["", " "])
+def test_decimal_after_written_money(normalizer, space):
+    source = f"1억 원/{space}.5억달러"
+    expected = "₩100000000 / .5억달러"
+    assert normalizer.normalize(source) == expected
+    result = normalizer.normalize_with_mapping(source)
+    assert result.output_text == expected
+    assert [m.input_text for m in result.mappings if m.token_type == "money"] == ["1억 원"]
+
+
+def test_money_with_written_magnitude_boundary(normalizer):
+    assert normalizer.normalize("1.5억달러") == "1.5억달러"
+    assert normalizer.normalize_with_mapping("1.5억달러").output_text == "1.5억달러"
+    result = normalizer.normalize_with_mapping("1.5억 달러")
+    assert "5억 달러" not in [m.input_text for m in result.mappings]
+
+
 @pytest.mark.parametrize("source, expected", [
     ("학대 등의 이유로", "학대 등의 이유로"),
     ("이 유로", "€2"),
