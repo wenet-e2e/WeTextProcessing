@@ -72,7 +72,10 @@ class Cardinal(Processor):
 
         separator = delete(" ").ques
         one_thousand = pynini.cross("1", "mille") + separator
-        other_thousands = (digits_no_one | self.double_digits | self.hundreds) + space + insert("mille") + separator
+        # "cents" and "vingts" lose their plural "s" before "mille", but not before "millions".
+        drop_s = pynini.cdrewrite(delete("s"), pynini.union("cent", "vingt"), "[EOS]", self.VSIGMA)
+        thousands_count = (digits_no_one | self.double_digits | self.hundreds) @ drop_s
+        other_thousands = thousands_count + space + insert("mille") + separator
         thousands = (
             (one_thousand | other_thousands) + delete("000")
             | one_thousand + delete("00") + space + (pynini.cross("1", "et un") | digits_no_one)
