@@ -294,8 +294,31 @@ def test_native_counters(normalizer, written, spoken):
     ("5개과", "오 개과"),
     ("5개의원", "오 개의원"),
     ("2시간표", "이 시간표"),
+    ("3살로", "세살로"),
+    ("2벌로", "두벌로"),
+    ("2벌으로", "이 벌으로"),
+    ("3권으로", "세권으로"),
 ])
 def test_native_counters_with_ending(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("제3장을 읽다", "제 삼 장을 읽다"),
+    ("제2권의 제목", "제 이 권의 제목"),
+    ("제3장", "제 삼 장"),
+    ("제 3장을 읽다", "제 삼 장을 읽다"),
+    ("제1장과 제2장을", "제 일 장과 제 이 장을"),
+    ("사진 3장을", "사진 세장을"),
+    ("(제3장을)", "(제 삼 장을)"),
+    ("제3병원", "제 삼 병원"),
+    ("문제 3개를", "문제 세개를"),
+    ("문제 40장을", "문제 사십 장을"),
+    ("어제 3장을", "어제 세장을"),
+    ("제 2명의 친구", "제 두명의 친구"),
+])
+def test_ordinal_reference_before_counter(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
 

@@ -79,7 +79,14 @@ class Normalizer(Processor):
         regular |= difference(self.VSIGMA, comma_number | native_counter) @ cardinal_tagger
         bounded = self.input_projection(clock.until | calendar.quarter)
         whole = counter | bounded @ regular
+        # Keep the counter as a word here, so 제3병원 does not become 제3병 and 원.
+        ending = difference(self.NOT_SPACE, cardinal.brackets).star
+        for reference, counters in cardinal.ordinal_reference_taggers:
+            whole |= reference + add_weight((counters + ending) @ word.tagger, 100)
         regular = difference(self.VSIGMA, bounded) @ regular
+        # Prefer words that end in 제, so 문제 40장을 does not become 문 and 제40장을.
+        letter = difference(self.NOT_SPACE, self.DIGIT | self.PUNCT | cardinal.brackets)
+        regular |= add_weight((letter.plus + "제") @ word.tagger, 98.5)
 
         # A grouped number cannot end inside another run of digits.
         nonnumeric_start = ((self.NOT_SPACE - self.DIGIT) + self.VSIGMA) @ regular
