@@ -73,7 +73,9 @@ class Date(Processor):
             pynutil.add_weight(pynutil.insert(" "), -0.1) | pynutil.add_weight(pynini.accep(" "), 0.1)
         ) + year_word
         self.year = (year + year_word.ques).optimize()
-        self.year_only = (year + year_word).optimize()
+        # The full word год requires a masculine nominative ordinal, unlike the default for г.
+        nominative_year = (DIGIT ** 4) @ ordinal @ ending("ый", "ий", "ой")
+        self.year_only = (year + year_word | nominative_year + self.DELETE_EXTRA_SPACE + "год").optimize()
 
         separator = (
             pynutil.add_weight(pynutil.delete("."), 1.09)
