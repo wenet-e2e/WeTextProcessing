@@ -75,11 +75,14 @@ class Normalizer(Processor):
         counter = add_weight(native_counter @ cardinal_tagger, 0.00005).optimize()
         # The extra cost keeps an ending from being cut out of a longer word, as in 5개의원.
         with_ending = native + cardinal.counters_with_ending
-        counter |= add_weight(with_ending @ cardinal_tagger, 0.01).optimize()
+        with_ending_tagger = add_weight(with_ending @ cardinal_tagger, 0.01).optimize()
         native_counter |= with_ending
         regular |= difference(self.VSIGMA, comma_number | native_counter) @ cardinal_tagger
         bounded = self.input_projection(clock.until | calendar.quarter)
-        whole = counter + add_weight(self.PUNCT.plus @ word.tagger, 99.9999).ques | bounded @ regular
+        # Punctuation ends a counter, as in 2명이. or 2명(남), so it makes up for the costs above.
+        punctuation = self.PUNCT + difference(self.NOT_SPACE.star, self.NOT_SPACE.star + "제")
+        whole = counter + add_weight(punctuation @ word.tagger, 99.9999).ques | bounded @ regular
+        whole |= with_ending_tagger + add_weight(punctuation @ word.tagger, 99.98).ques
         # Keep the counter as a word here, so 제3병원 does not become 제3병 and 원.
         ending = difference(self.NOT_SPACE, cardinal.brackets).star
         for reference, counters in cardinal.ordinal_reference_taggers:
@@ -103,12 +106,15 @@ class Normalizer(Processor):
         standalone = add_weight(clock.hour_range_tagger | calendar.year_range_tagger | cardinal.chapter_verse_tagger, 1.1)
         loop = (whole + separator | standalone + self.DELETE_EXTRA_SPACE | digit_end.star + boundary).star
         tokens = loop + (whole | standalone | digit_end.star + (token | grouped))
+        # 제 before a space is not cut out of a word, so 어제 1권과 2권을 does not become 어 and 제 1권.
+        cut = letter + '" } cardinal { ordinal_reference: "제 '
+        tokens = tokens @ difference(self.VSIGMA, self.VSIGMA + cut + self.VSIGMA)
         self.tagger = self.DELETE_SPACE + tokens + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
         self.verbalizer = self.join_tokens(self.verbalizer_union(rules), (word.verbalizer,))
 
     def ordinal_list(self, cardinal, word, ending):
-        """Tags ordinals after a mark, as in 제1권·제2권의, 제1권·2권의 or 제1·2권의."""
+        """Tags ordinals after a mark or a connective, as in 제1권·제2권의, 제1·2권의 or 제1권과 2권의."""
 
         def tag(text):
             return add_weight(text @ word.tagger, 100)
@@ -117,25 +123,42 @@ class Normalizer(Processor):
         units = union("장", "권")
         number = cardinal.integer_tagger
         separator = union("·", "・", "ㆍ", ",", "、", "/", "~")
-        between = (self.NOT_SPACE.star + cardinal.marks.plus).ques + "제"
-        any_link = tag(cardinal.counters + between)
-        unit_link = tag(units + between)
-        # The last word leaves a trailing separator or 제 to the next item.
-        ending = difference(ending, self.NOT_SPACE.star + (separator | "제"))
+        particle = union("과", "이나")
+        connective = particle | union("이랑", "하고", "부터", "에서")
+        conjunction = union("및", "또는", "혹은")
+        between = self.NOT_SPACE.star + cardinal.marks.plus + "제"
+        # Cheaper than a word that ends in 제, so 제1권과제2권을 does not read 두권을.
+        joined = add_weight((units + connective + "제") @ word.tagger, 98)
+        any_link = tag(cardinal.counters + "제" | between) | joined
+        unit_link = tag(units + "제" | between) | joined
+
+        def last(counters):
+            # The last word leaves a trailing separator, connective or 제 to the next item, if there is one.
+            trailing = self.NOT_SPACE.star + separator | connective
+            word_only = (counters + difference(ending, trailing | self.NOT_SPACE.star + "제")) @ word.tagger
+            return word_only | add_weight((counters + (ending @ trailing)) @ word.tagger, 99.9)
 
         # A shared 제 and a space after 제 are accepted only before 장 and 권.
         shared = tag(units.ques + separator) + space.ques + number | tag(units).ques + cardinal.minus_tagger
+        # Counters take 과 and 이나 at no cost, so a list of 권과 must not cost more than 두권과.
+        shared |= ((units + particle) @ word.tagger | tag(units.ques + connective)) + space.ques + number
+        shared |= units @ word.tagger + space + tag(conjunction) + space + number
         to_unit = shared | any_link + space + number
         unit_to_unit = shared | unit_link + space + number
         to_any = any_link + number | to_unit + unit_to_unit.star + unit_link + number
-        last_unit = (units + ending) @ word.tagger
-        after_any = to_any.star + ((cardinal.counters + ending) @ word.tagger | to_unit + unit_to_unit.star + last_unit)
+        last_unit = last(units)
+        after_any = to_any.star + (last(cardinal.counters) | to_unit + unit_to_unit.star + last_unit)
         after_unit = unit_to_unit.star + (last_unit | unit_link + number + after_any)
 
         # A single reference is tagged by the caller, so 제 here needs a second item or a mark before it.
         attached, spaced = (reference for reference, _ in cardinal.ordinal_reference_taggers)
         marked = tag((self.NOT_SPACE - self.DIGIT).star + cardinal.marks.plus + "제")
+        # Keep a counter whole before the mark, as in 2명이, 제2권의 without the space.
+        marked |= add_weight((cardinal.marks.plus + "제") @ word.tagger, 99.98)
         items = attached + (any_link + number + after_any | to_unit + after_unit)
         items |= spaced + (unit_link + number + after_any | unit_to_unit + after_unit)
         items |= marked + (number + after_any | space + number + after_unit)
-        return items.optimize()
+        # 제 carries over a connective only to the same unit, so 제1권과 2장을 keeps 두장을.
+        gap = (connective | self.SPACE.plus + conjunction) + self.SPACE.star + self.DIGIT.plus
+        mismatch = self.VSIGMA + ("장" + gap + "권" | "권" + gap + "장") + self.VSIGMA
+        return (difference(self.VSIGMA, mismatch) @ items).optimize()
