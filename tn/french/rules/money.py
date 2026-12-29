@@ -11,6 +11,7 @@
 # limitations under the License.
 
 import pynini
+from pynini.lib import pynutil
 from pynini.lib.pynutil import delete, insert
 
 from tn.processor import Processor
@@ -44,7 +45,9 @@ class Money(Processor):
         amount += (delete(" ") + insert(" ") + self.tag_field("quantity", quantities)).ques
         currency = self.tag_field("currency", symbols)
         space = delete(" ").ques + insert(" ")
-        self.tagger = self.add_tokens(sign + (amount + space + currency | currency + space + amount))
+        # In "12 € 50" the currency belongs to the number before it.
+        currency_first = pynutil.add_weight(currency + space + amount, 0.01)
+        self.tagger = self.add_tokens(sign + (amount + space + currency | currency_first))
 
         # Verbalizer: one branch per currency, which names both units.
         below_two = pynini.union("0", "1")

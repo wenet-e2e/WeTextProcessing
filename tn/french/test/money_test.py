@@ -17,6 +17,7 @@ def normalizer(shared_pipeline):
     ("0 €", "zéro euro"),
     ("1 000 €", "mille euros"),
     ("100,50€", "cent euros cinquante"),
+    ("12 € 50", "douze euros cinquante"),
     ("€20", "vingt euros"),
     ("0,50 €", "cinquante centimes"),
     ("0,01 €", "un centime"),
