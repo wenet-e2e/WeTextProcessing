@@ -45,9 +45,12 @@ class Money(Processor):
         amount += (delete(" ") + insert(" ") + self.tag_field("quantity", quantities)).ques
         currency = self.tag_field("currency", symbols)
         space = delete(" ").ques + insert(" ")
-        # In "12 € 50" the currency belongs to the number before it.
+        # Keep both parts of "12€05" or "12 € 05" in one token.
+        split_symbols = pynini.union(*[pynini.escape(row[0]) for row in currencies if row[3]])
+        split = self.tag_field("integer_part", cardinal.graph) + space + self.tag_field("currency", split_symbols)
+        split += space + self.tag_field("fractional_part", digit**2)
         currency_first = pynutil.add_weight(currency + space + amount, 0.01)
-        self.tagger = self.add_tokens(sign + (amount + space + currency | currency_first))
+        self.tagger = self.add_tokens(sign + (amount + space + currency | currency_first | split))
 
         # Verbalizer: one branch per currency, which names both units.
         below_two = pynini.union("0", "1")
@@ -56,8 +59,13 @@ class Money(Processor):
         cents = two_digits @ (delete("0").ques + (digit - "0") + digit.ques) @ cardinal.graph
         no_cents = delete(" ") + self.verbalize_field("fractional_part", delete(pynini.union("0", "00")))
         integer = self.verbalize_field("integer_part", cardinal.graph)
-        fraction = insert(" virgule ") + self.verbalize_field("fractional_part", decimal.fractional, leading_space=True)
-        long_fraction = (digit**3 + digit.star) @ decimal.fractional
+        # Some digit groups (e.g. 1001) have no grouped decimal reading.
+        single = digit @ cardinal.graph
+        grouped = pynini.arcmap(self.input_projection(decimal.fractional), map_type="rmweight").optimize()
+        fallback = (digit.plus - grouped) @ (single + (insert(" ") + single).star)
+        fractional = (decimal.fractional | fallback).optimize()
+        fraction = insert(" virgule ") + self.verbalize_field("fractional_part", fractional, leading_space=True)
+        long_fraction = (digit**3 + digit.star) @ fractional
         quantity = insert(" ") + self.verbalize_field("quantity", quantities, leading_space=True)
         # Round millions are nouns: "un million d'euros", "deux millions de dollars".
         noun = self.VSIGMA + pynini.union("million", "milliard") + pynini.accep("s").ques
@@ -78,9 +86,9 @@ class Money(Processor):
                 minor_graph |= (two_digits @ (digit**2 - "00" - "01")) @ cents + insert(" " + minors)
                 reading |= self.verbalize_field("integer_part", delete("0")) + self.verbalize_field(
                     "fractional_part", minor_graph, leading_space=True)
-            decimals = long_fraction if minor else decimal.fractional
+            decimals = long_fraction if minor else fractional
             for value, name in ((below_two, singular), (above_one, plural)):
-                reading |= self.verbalize_field("integer_part", value @ cardinal.graph) + insert(
+                reading |= self.verbalize_field("integer_part", value @ number) + insert(
                     " virgule ") + self.verbalize_field("fractional_part", decimals, leading_space=True) + insert(" " + name)
             symbol_verb = self.verbalize_field("currency", delete(pynini.escape(symbol)), leading_space=True)
             branches.append(reading + symbol_verb)
