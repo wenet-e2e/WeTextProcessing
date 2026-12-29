@@ -512,3 +512,16 @@ def test_year_range(normalizer, written, spoken):
 def test_year_range_boundaries(normalizer, written):
     assert "년부터" not in normalizer.normalize(written)
     assert "년부터" not in normalizer.normalize_with_mapping(written).output_text
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("041(334)7112", "영사일 삼삼사 칠일일이"),
+    ("02(1234)5678", "영이 일이삼사 오육칠팔"),
+])
+def test_parenthesized_exchange(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    result = normalizer.normalize_with_mapping(written)
+    assert result.output_text == spoken
+    mapping, = result.mappings
+    assert mapping.token_type == "telephone"
+    assert mapping.input_text == written
