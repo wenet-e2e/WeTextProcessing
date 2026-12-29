@@ -124,6 +124,9 @@ def test_zero_cents_and_decimal_amounts(normalizer, written, spoken):
     ("3/2", "três meios"),
     ("A.B.C", "ABC"),
     ("1.º", "primeiro"),
+    ("1 km/h", "um quilômetro por hora"),
+    ("100 km/h", "cem quilômetros por hora"),
+    ("-2,5 km/h", "menos dois vírgula cinco quilômetros por hora"),
 ])
 def test_additional_semantics(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
