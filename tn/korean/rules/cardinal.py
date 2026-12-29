@@ -79,6 +79,8 @@ class Cardinal(Processor):
             | pynini.difference(after_consonant, after_liquid) + "으로").optimize()
         # 제 makes a number ordinal, so 제3장을 is Sino-Korean while 사진 3장을 is native.
         self.brackets = pynini.union("(", pynini.escape("["), "「", "『", "《", "〈", "“", "‘")
+        self.marks = self.PUNCT | self.brackets | pynini.union(
+            "·", "・", "ㆍ", "、", "〜", "–", "—", "…", "」", "』", "》", "〉", "”", "’")
         self.ordinal_reference = (
             self.brackets.ques + pynini.accep("제") + (insert(" ") | " ") + self.graph).optimize()
         self.sign = pynini.string_map([("-", "마이너스 "), ("+", ""), ("(", "마이너스 ")])
@@ -91,6 +93,8 @@ class Cardinal(Processor):
     def build_tagger(self):
         integer = self.tag_field("integer", self.graph)
         signed = self.sign_tagger.ques + integer
+        self.integer_tagger = self.add_tokens(integer)
+        self.minus_tagger = self.add_tokens(self.tag_field("negative", pynini.accep("-")) + insert(" ") + integer)
         parens = self.tag_field("negative", pynini.accep("(")) + insert(" ") + delete(" ").star
         parens += integer + delete(" ").star + delete(")")
         counters = self.counters | self.counters_with_ending

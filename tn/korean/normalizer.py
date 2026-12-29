@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from pynini import difference
+from pynini import difference, union
 from pynini.lib.pynutil import add_weight
 
 from tn.korean.rules import date, fraction, measure, money, time
@@ -71,21 +71,23 @@ class Normalizer(Processor):
         regular = self.tagger_union([spec for spec in rules if spec.rule is not cardinal])
         native = cardinal.input_projection(cardinal.native)
         native_counter = native + cardinal.counters
-        counter = (native_counter @ cardinal_tagger).optimize()
+        # Break ties: 2병원 keeps the longer word, while 3개. is a counter and a full stop.
+        counter = add_weight(native_counter @ cardinal_tagger, 0.00005).optimize()
         # The extra cost keeps an ending from being cut out of a longer word, as in 5개의원.
         with_ending = native + cardinal.counters_with_ending
         counter |= add_weight(with_ending @ cardinal_tagger, 0.01).optimize()
         native_counter |= with_ending
         regular |= difference(self.VSIGMA, comma_number | native_counter) @ cardinal_tagger
         bounded = self.input_projection(clock.until | calendar.quarter)
-        whole = counter | bounded @ regular
+        whole = counter + add_weight(self.PUNCT.plus @ word.tagger, 99.9999).ques | bounded @ regular
         # Keep the counter as a word here, so 제3병원 does not become 제3병 and 원.
         ending = difference(self.NOT_SPACE, cardinal.brackets).star
         for reference, counters in cardinal.ordinal_reference_taggers:
             whole |= reference + add_weight((counters + ending) @ word.tagger, 100)
+        whole |= self.ordinal_list(cardinal, word, ending)
         regular = difference(self.VSIGMA, bounded) @ regular
         # Prefer words that end in 제, so 문제 40장을 does not become 문 and 제40장을.
-        letter = difference(self.NOT_SPACE, self.DIGIT | self.PUNCT | cardinal.brackets)
+        letter = difference(self.NOT_SPACE, self.DIGIT | cardinal.marks)
         regular |= add_weight((letter.plus + "제") @ word.tagger, 98.5)
 
         # A grouped number cannot end inside another run of digits.
@@ -104,3 +106,36 @@ class Normalizer(Processor):
         self.tagger = self.DELETE_SPACE + tokens + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
         self.verbalizer = self.join_tokens(self.verbalizer_union(rules), (word.verbalizer,))
+
+    def ordinal_list(self, cardinal, word, ending):
+        """Tags ordinals after a mark, as in 제1권·제2권의, 제1권·2권의 or 제1·2권의."""
+
+        def tag(text):
+            return add_weight(text @ word.tagger, 100)
+
+        space = self.DELETE_EXTRA_SPACE
+        units = union("장", "권")
+        number = cardinal.integer_tagger
+        separator = union("·", "・", "ㆍ", ",", "、", "/", "~")
+        between = (self.NOT_SPACE.star + cardinal.marks.plus).ques + "제"
+        any_link = tag(cardinal.counters + between)
+        unit_link = tag(units + between)
+        # The last word leaves a trailing separator or 제 to the next item.
+        ending = difference(ending, self.NOT_SPACE.star + (separator | "제"))
+
+        # A shared 제 and a space after 제 are accepted only before 장 and 권.
+        shared = tag(units.ques + separator) + space.ques + number | tag(units).ques + cardinal.minus_tagger
+        to_unit = shared | any_link + space + number
+        unit_to_unit = shared | unit_link + space + number
+        to_any = any_link + number | to_unit + unit_to_unit.star + unit_link + number
+        last_unit = (units + ending) @ word.tagger
+        after_any = to_any.star + ((cardinal.counters + ending) @ word.tagger | to_unit + unit_to_unit.star + last_unit)
+        after_unit = unit_to_unit.star + (last_unit | unit_link + number + after_any)
+
+        # A single reference is tagged by the caller, so 제 here needs a second item or a mark before it.
+        attached, spaced = (reference for reference, _ in cardinal.ordinal_reference_taggers)
+        marked = tag((self.NOT_SPACE - self.DIGIT).star + cardinal.marks.plus + "제")
+        items = attached + (any_link + number + after_any | to_unit + after_unit)
+        items |= spaced + (unit_link + number + after_any | unit_to_unit + after_unit)
+        items |= marked + (number + after_any | space + number + after_unit)
+        return items.optimize()
