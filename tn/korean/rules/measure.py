@@ -55,6 +55,7 @@ class Measure(Processor):
         units = unit + (self.DELETE_SPACE + insert(" ") + per).ques | per
         # The consonant-final readings in unit.tsv end in 램, 간 or 턴.
         particle = delete("이").ques + pynini.accep("나")
+        particle |= pynini.accep("의")
         # Prefer the measure over a number plus a word when punctuation follows 입니다.
         copula = add_weight(pynini.accep("입니다"), -0.2)
         agreement = pynini.cdrewrite(pynini.cross("나", "이나"), pynini.union("램", "간", "턴"), "[EOS]", self.VSIGMA)
