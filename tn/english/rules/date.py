@@ -79,10 +79,11 @@ def get_four_digit_year_graph(deterministic: bool = False):
                        pynutil.delete(" ").ques + pynini.accep("s"))
 
     graph |= graph_with_s
-    if deterministic:
-        graph = plurals._priority_union(thousand_graph, graph, Processor("tmp").VCHAR.star)
-    else:
-        graph |= thousand_graph
+    if not deterministic:
+        # Keep "twenty hundred" and "twenty oh five" as alternatives to "two thousand (five)".
+        thousands = Processor("tmp").input_projection(thousand_graph)
+        thousand_graph |= pynutil.add_weight(thousands @ graph, 0.01)
+    graph = plurals._priority_union(thousand_graph, graph, Processor("tmp").VCHAR.star)
 
     return graph.optimize()
 
