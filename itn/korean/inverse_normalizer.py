@@ -83,9 +83,11 @@ class InverseNormalizer(Processor):
         # Keep written amounts from starting inside 1.5억 달러 or ending inside 100만 원주민.
         written_money = add_weight(money.written_tagger, 1.1)
         josa = josa_graph() | "만이"
-        punctuation = self.PUNCT + self.NOT_SPACE.star
-        ending = word.add_tokens(word.tag_field("value", josa | josa.ques + punctuation))
+        separator = word.add_tokens(word.tag_field("value", josa.ques + self.PUNCT.plus))
+        ending = word.add_tokens(word.tag_field("value", josa)) | separator
         group |= written_money + add_weight(ending, 1.0).ques
+        # After punctuation, resume classification even without a space (1억 원/십만 원).
+        group = (written_money + add_weight(separator, 1.0)).star + group
         # A spaced fraction must not take just the 이 from 십 분의 이야기.
         group |= add_weight(fraction.spaced_tagger, 1.0)
         self.tagger = self.DELETE_SPACE + group + (delete(self.SPACE.plus) + group).star + self.DELETE_SPACE

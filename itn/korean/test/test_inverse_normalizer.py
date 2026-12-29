@@ -263,6 +263,21 @@ def test_written_money_ending(normalizer, amount, ending, expected):
     assert [m.input_text for m in result.mappings if m.token_type == "money"] == [amount]
 
 
+@pytest.mark.parametrize("separator", ["/", ",", "만/"])
+@pytest.mark.parametrize("space", ["", " "])
+@pytest.mark.parametrize("second", ["십만 원", "10만 원"])
+def test_money_after_written_amount(normalizer, separator, space, second):
+    source = f"1억 원{separator}{space}{second}"
+    expected = f"₩100000000 {separator} ₩100000"
+    assert normalizer.normalize(source) == expected
+    result = normalizer.normalize_with_mapping(source)
+    assert result.output_text == expected
+    assert [(m.input_text, m.output_text) for m in result.mappings if m.token_type == "money"] == [
+        ("1억 원", "₩100000000"),
+        (second, "₩100000"),
+    ]
+
+
 def test_money_with_written_magnitude_boundary(normalizer):
     assert normalizer.normalize("1.5억달러") == "1.5억달러"
     assert normalizer.normalize_with_mapping("1.5억달러").output_text == "1.5억달러"
