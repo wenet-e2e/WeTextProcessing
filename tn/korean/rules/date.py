@@ -37,6 +37,8 @@ class Date(Processor):
         year_digits = (self.DIGIT - "0") + pynini.closure(self.DIGIT, 0, 3)
         year_number = (delete("0").closure(0, 3) + (year_digits @ cardinal.graph)).optimize()
         year_four = ((pynini.union("1", "2") + self.DIGIT**3) @ cardinal.graph).optimize()
+        year_range = year_four + pynini.cross("-", "년부터 ") + year_four + "년"
+        self.year_range_tagger = self.add_tokens(self.tag_field("year", year_range))
         year_two = (self.DIGIT**2 @ cardinal.graph).optimize()
         era = pynini.union("기원전", "기원후")
 
@@ -115,6 +117,7 @@ class Date(Processor):
         self.tagger = self.add_tokens(pynini.union(*forms))
 
         readings = [self.verbalize_field("quarter", self.quarter)]
+        readings.append(self.verbalize_field("year", year_range) + insert(" "))
         for fields in sequences:
             graph = self.verbalize_field(fields[0], semantic[fields[0]])
             for field in fields[1:]:

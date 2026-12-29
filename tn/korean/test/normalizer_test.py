@@ -396,3 +396,22 @@ def test_domain_before_particle(normalizer, address, spoken):
     assert mapping.token_type == "electronic"
     assert mapping.input_text == address
     assert mapping.output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("1995-1996년", "천구백구십오년부터 천구백구십육년 "),
+    ("2000-2001년", "이천년부터 이천일년 "),
+])
+def test_year_range(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    result = normalizer.normalize_with_mapping(written)
+    assert result.output_text == spoken
+    mapping, = result.mappings
+    assert mapping.token_type == "date"
+    assert mapping.input_text == written
+
+
+@pytest.mark.parametrize("written", ["11995-1996년", "1995-1996", "1995-1996년대"])
+def test_year_range_boundaries(normalizer, written):
+    assert "년부터" not in normalizer.normalize(written)
+    assert "년부터" not in normalizer.normalize_with_mapping(written).output_text
