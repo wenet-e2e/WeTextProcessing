@@ -241,6 +241,7 @@ def test_measure_dimensions(normalizer, written, spoken):
     ("2kg이나", "이 킬로그램이나"),
     ("3km나", "삼 킬로미터나"),
     ("60km/h나", "육십 킬로미터 퍼 시간이나"),
+    ("83km/h의", "팔십삼 킬로미터 퍼 시간의"),
 ])
 def test_measure_particle(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
