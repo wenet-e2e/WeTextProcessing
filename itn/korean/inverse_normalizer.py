@@ -82,24 +82,27 @@ class InverseNormalizer(Processor):
         group = (classify | duration | with_particle) + (classify | with_particle).star
         # Keep written amounts from starting inside 1.5억 달러 or ending inside 100만 원주민.
         written_money = add_weight(money.written_tagger, 1.1)
-        josa = josa_graph() | "만이"
-        # 원 takes 으로, so 원로 must stay together.
-        won = (self.VSIGMA + "원") @ written_money
-        other = (self.VSIGMA + (self.VCHAR - "원")) @ written_money
-        ro = union("로", "로부터", "로까지")
-        won_josa = (josa - ro) | ("으" + ro)
+        # Match particles to the final syllable in currency.tsv. Final ㄹ takes 로 like a vowel.
+        consonants = union("원", "엔", "안")  # 원, 엔, 위안
+        endings = (
+            (consonants, ("이", "은", "을", "으로")),
+            ("불", ("이", "은", "을", "로")),
+            (self.VCHAR - union(consonants, "불"), ("가", "는", "를", "로")),
+        )
+        amounts = [((self.VSIGMA + final) @ written_money, josa_graph(forms) | "만이") for final, forms in endings]
 
-        def with_ending(amount, ending):
-            return amount + add_weight(word.add_tokens(word.tag_field("value", ending)), 1.0)
+        def with_ending(punctuation=None):
+            def attach(amount, josa):
+                ending = josa if punctuation is None else josa.ques + punctuation
+                return amount + add_weight(word.add_tokens(word.tag_field("value", ending)), 1.0)
 
-        def separated(punctuation):
-            return with_ending(won, won_josa.ques + punctuation) | with_ending(other, josa.ques + punctuation)
+            return union(*(attach(amount, josa) for amount, josa in amounts))
 
         # A period before digits belongs to an unsupported decimal, as in 1억 원/.5억달러.
         after_period = ((self.VCHAR - self.DIGIT) + self.VSIGMA) @ group
-        group |= separated(self.PUNCT.star + ".") + after_period
-        group |= written_money | with_ending(won, won_josa) | with_ending(other, josa) | separated(self.PUNCT.plus)
-        group = separated(self.PUNCT.star + (self.PUNCT - ".")).star + group
+        group |= with_ending(self.PUNCT.star + ".") + after_period
+        group |= written_money | with_ending() | with_ending(self.PUNCT.plus)
+        group = with_ending(self.PUNCT.star + (self.PUNCT - ".")).star + group
         # A spaced fraction must not take just the 이 from 십 분의 이야기.
         group |= add_weight(fraction.spaced_tagger, 1.0)
         self.tagger = self.DELETE_SPACE + group + (delete(self.SPACE.plus) + group).star + self.DELETE_SPACE

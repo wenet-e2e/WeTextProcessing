@@ -16,7 +16,7 @@
 from pynini import union
 
 
-def josa_graph():
-    single = union("만", "이", "가", "은", "는", "을", "를", "로", "도", "다")
+def josa_graph(forms=("이", "가", "은", "는", "을", "를", "로")):
+    single = union("만", "도", "다", *forms)
     multiple = union("부터", "까지")
     return (single | multiple | (single + multiple)).optimize()

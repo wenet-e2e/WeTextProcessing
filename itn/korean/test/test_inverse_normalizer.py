@@ -241,6 +241,10 @@ def test_money_with_written_magnitude(normalizer, source, expected):
     "10만 엔지니어",
     "1억 원만한 관계",
     "10만 원로 회원이 참석했다",
+    "1만 원가 항목을 검토했다",
+    "1만 불가 판정",
+    "1만 원가,",
+    "1만 불가!",
 ])
 def test_written_magnitude_before_non_currency_word(normalizer, source):
     assert normalizer.normalize(source) == source
@@ -252,6 +256,12 @@ def test_written_magnitude_before_non_currency_word(normalizer, source):
 @pytest.mark.parametrize("amount,ending,expected", [
     ("10만 달러", "를", "$100000 를"),
     ("10만 달러", "로", "$100000 로"),
+    ("10만 원", "이", "₩100000 이"),
+    ("10만 불", "이", "$100000 이"),
+    ("10만 달러", "가", "$100000 가"),
+    ("10만 불", "로부터", "$100000 로부터"),
+    ("10만 엔", "으로!", "¥100000 으로!"),
+    ("10만 위안", "으로부터", "¥100000 으로부터"),
     ("10만 원", "으로", "₩100000 으로"),
     ("1억 원", "만", "₩100000000 만"),
     ("1억 원", "만이", "₩100000000 만이"),
