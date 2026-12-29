@@ -278,6 +278,29 @@ def test_native_counters(normalizer, written, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("3개를", "세개를"),
+    ("2명은", "두명은"),
+    ("사진 3장을", "사진 세장을"),
+    ("5개가", "다섯개가"),
+    ("2명의 학생", "두명의 학생"),
+    ("20개씩", "스무개씩"),
+    ("3살짜리", "세살짜리"),
+    ("10명당 1명", "열명당 한명"),
+    ("1시간째", "한시간째"),
+    ("3시간만에", "세시간만에"),
+    ("40개씩", "사십 개씩"),
+    ("3개월", "삼 개월"),
+    ("5개국", "오 개국"),
+    ("5개과", "오 개과"),
+    ("5개의원", "오 개의원"),
+    ("2시간표", "이 시간표"),
+])
+def test_native_counters_with_ending(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("4,892m입니다.", "사천팔백구십이 미터입니다."),
     ("4,892m입니다", "사천팔백구십이 미터입니다"),
     ("2kg입니다", "이 킬로그램입니다"),
@@ -359,7 +382,7 @@ def test_hour_range(normalizer, written, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
-    ("10 - 11시간이", "십 마이너스 십일 시간이"),
+    ("10 - 11시간이", "십 마이너스 열한시간이"),
     ("110 - 11시", "백십 마이너스 열한시"),
     ("10 - 11", "십 마이너스 십일"),
 ])

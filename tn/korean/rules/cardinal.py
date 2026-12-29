@@ -66,6 +66,14 @@ class Cardinal(Processor):
         native_prefix = pynini.string_file(get_abs_path("korean/data/ordinal/tens_prefix.tsv"))
         self.native = (native_ones | native_tens | native_prefix + native_ones).optimize()
         self.counters = pynini.string_file(get_abs_path("korean/data/number/counter_suffix.tsv"))
+        # Particles agree with the final sound, which keeps 5개과 (departments) out.
+        after_vowel = pynini.union("개", "마리", "송이", "포기", "자루", "채", "켤레", "그루")
+        after_consonant = pynini.difference(self.counters, after_vowel)
+        ending = pynini.union("씩", "당", "째", "짜리", "쯤", "마다", "의", "만", "만에", "까지", "밖에")
+        self.counters_with_ending = (
+            self.counters + ending
+            | after_vowel + pynini.union("를", "는", "가", "와", "나", "로")
+            | after_consonant + pynini.union("을", "은", "이", "과", "이나", "으로")).optimize()
         self.sign = pynini.string_map([("-", "마이너스 "), ("+", ""), ("(", "마이너스 ")])
         self.sign_tagger = self.tag_field("negative", pynini.union("-", "+")) + insert(" ")
         self.sign_verbalizer = self.verbalize_field("negative", self.sign) + delete(" ")
@@ -78,7 +86,8 @@ class Cardinal(Processor):
         signed = self.sign_tagger.ques + integer
         parens = self.tag_field("negative", pynini.accep("(")) + insert(" ") + delete(" ").star
         parens += integer + delete(" ").star + delete(")")
-        counter = self.tag_field("integer", self.native) + insert(" ") + self.tag_field("counter", self.counters)
+        counters = self.counters | self.counters_with_ending
+        counter = self.tag_field("integer", self.native) + insert(" ") + self.tag_field("counter", counters)
         serial = self.tag_field("signal", self.signals) + self.DELETE_SPACE + insert(" ")
         serial += self.tag_field("serial", self.serial)
         self.chapter_verse_tagger = self.add_tokens(self.tag_field("chapter_verse", self.chapter_verse))
@@ -87,7 +96,7 @@ class Cardinal(Processor):
     def build_verbalizer(self):
         integer = self.verbalize_field("integer", self.graph)
         counter = self.verbalize_field("integer", self.native) + self.verbalize_field(
-            "counter", self.counters, leading_space=True)
+            "counter", self.counters | self.counters_with_ending, leading_space=True)
         serial = self.verbalize_field("signal", self.signals) + insert(" ")
         serial += self.verbalize_field("serial", self.serial, leading_space=True)
         reference = self.verbalize_field("chapter_verse", self.chapter_verse)

@@ -69,8 +69,13 @@ class Normalizer(Processor):
         cardinal_tagger = add_weight(cardinal.tagger, 1.1)
         grouped = (comma_number @ cardinal_tagger).optimize()
         regular = self.tagger_union([spec for spec in rules if spec.rule is not cardinal])
-        native_counter = cardinal.input_projection(cardinal.native) + cardinal.counters
+        native = cardinal.input_projection(cardinal.native)
+        native_counter = native + cardinal.counters
         counter = (native_counter @ cardinal_tagger).optimize()
+        # The extra cost keeps an ending from being cut out of a longer word, as in 5개의원.
+        with_ending = native + cardinal.counters_with_ending
+        counter |= add_weight(with_ending @ cardinal_tagger, 0.01).optimize()
+        native_counter |= with_ending
         regular |= difference(self.VSIGMA, comma_number | native_counter) @ cardinal_tagger
         bounded = self.input_projection(clock.until | calendar.quarter)
         whole = counter | bounded @ regular
