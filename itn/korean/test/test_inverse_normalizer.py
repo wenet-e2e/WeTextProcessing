@@ -277,6 +277,27 @@ def test_space_after_magnitude_unit(normalizer, source, expected):
     assert normalizer.normalize_with_mapping(source).output_text == expected
 
 
+@pytest.mark.parametrize("source,expected", [
+    ("오 분만 기다려 주세요", "05 만 기다려 주세요"),
+    ("오 분만이 남았다", "05 만이 남았다"),
+    ("만 원만 빌려줘", "₩10000 만 빌려줘"),
+    ("백 미터만", "100 m 만"),
+    ("삼십 퍼센트만", "30 % 만"),
+    ("이천이십육년만", "2026년 만"),
+    ("세 번째만", "3번째 만"),
+    ("오만 원", "₩50000"),
+    ("이십오만 명", "250000명"),
+    ("삼천만", "30000000"),
+    ("만 이천 원만", "₩12000 만"),
+    ("이만 삼만", "20000 30000"),
+    ("십만 이십만", "100000 200000"),
+    ("이만 삼만 원", "20000 ₩30000"),
+])
+def test_particle_man_after_a_number(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
 def test_zero_is_three_tokens(normalizer):
     parser = normalizer.token_parser()
     parser.parse(normalizer.tag("영영영"))

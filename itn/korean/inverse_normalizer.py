@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from pynini import union
 from pynini.lib.pynutil import add_weight, delete
 
 from itn.korean.rules.cardinal import Cardinal
@@ -72,7 +73,13 @@ class InverseNormalizer(Processor):
         # Require a word boundary for durations so 중요한 시간 cannot become 중요 1시간.
         duration = add_weight(ordinal.duration_tagger, 1.1)
         # A spaced fraction must not take just the 이 from 십 분의 이야기.
-        group = (classify | duration) + classify.star | add_weight(fraction.spaced_tagger, 1.0)
+        # Attached to a finished token, 만 is the particle "only" (오 분만), not another 10000.
+        # After a bare cardinal it stays a magnitude, so 이만 삼만 cannot become 이만 삼 and 만.
+        finished = self.tagger_union([spec for spec in rules if spec.rule is not cardinal]) | duration
+        particle = add_weight(word.add_tokens(word.tag_field("value", union("만", "만이"))), 1.0)
+        with_particle = finished + particle
+        group = (classify | duration | with_particle) + (classify | with_particle).star
+        group |= add_weight(fraction.spaced_tagger, 1.0)
         self.tagger = self.DELETE_SPACE + group + (delete(self.SPACE.plus) + group).star + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
         verbalize = self.verbalizer_union(rules)
