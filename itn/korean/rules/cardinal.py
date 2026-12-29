@@ -34,7 +34,13 @@ class Cardinal(Processor):
         number = group
         for unit in ("만", "억", "조", "경"):
             prefix = (group + delete(unit)) | (insert("000") + cross(unit, "1")) | insert("0000")
-            number = (prefix + number).optimize()
+            # Standard spelling puts a space after these units: 이만 삼천 = 23000.
+            # A bare unit takes one only before 100 or more, since 만 십팔 세 means "full 18 years".
+            rest = number @ (union("0").star + (self.DIGIT - "0") + self.DIGIT.star)
+            large = number @ (union("0").star + (self.DIGIT - "0") + self.DIGIT**2 + self.DIGIT.star)
+            spaced = group @ (self.DIGIT.star + (self.DIGIT - "0") + self.DIGIT.star) + delete(unit + " ") + rest
+            spaced |= insert("000") + cross(unit + " ", "1") + large
+            number = (prefix + number | spaced).optimize()
         strip_zeros = delete(union("0").star) + (self.DIGIT - "0") + self.DIGIT.star
         self.just_cardinals = ((number @ strip_zeros) | zero).optimize()
         self.negative = cross("마이너스", "-") | union("-")
