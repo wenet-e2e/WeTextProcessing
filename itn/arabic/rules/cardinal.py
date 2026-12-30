@@ -22,17 +22,24 @@ from tn.processor import Processor
 
 
 def spell_out():
-    """Written digits (1..9999) -> Arabic number words, one digit per place value."""
+    """Written digits (1..999999) -> Arabic number words, in every accepted spelling."""
 
-    digit = pynini.string_file(get_abs_path("arabic/data/number/digit.tsv"))
     digit_100 = pynini.string_file(get_abs_path("arabic/data/number/digit_100.tsv"))
     digit_1000 = pynini.string_file(get_abs_path("arabic/data/number/digit_1000.tsv"))
+    # 3..9 have two genders: ثلاثة كتب but ثلاث سنوات.
+    three_to_nine = digit_100 | digit_1000
+    digit = pynini.string_file(get_abs_path("arabic/data/number/digit.tsv")) | digit_100
     teens = pynini.string_file(get_abs_path("arabic/data/number/teens.tsv"))
+    teens = (teens | delete("1") + three_to_nine + insert(" عشر")) + insert("ة").ques
     # tens.tsv also lists 10 -> مئة, which would let "100" pose as two digits.
     tens = byte.DIGIT @ pynini.string_file(get_abs_path("arabic/data/number/tens.tsv"))
     flops = pynini.string_file(get_abs_path("arabic/data/number/flops.tsv"))
-    conjunction = insert(" و")
-    two_digits = teens | tens + delete("0") | flops @ (digit + conjunction + tens)
+    # The و is normally attached; a detached one must not beat "16 17/3".
+    conjunction = insert(" و") + insert(" ", weight=0.01).ques
+    # These mean 1 only inside a compound: إحدى وعشرين, but إحدى المدن (one of the cities).
+    last_digit = digit | pynini.cross("1", "واحدة")
+    ones = last_digit | pynini.cross("1", pynini.union("إحدى", "احدى", "أحد"))
+    two_digits = teens | tens + delete("0") | flops @ (ones + conjunction + tens)
 
     def tail(width, lower):
         # Round hundreds/thousands cost a little more, so a decimal like
@@ -42,15 +49,20 @@ def spell_out():
             rest |= delete("0" * zeros) + conjunction + graph
         return rest
 
-    hundreds = pynini.union(pynini.cross("1", "مئة"), pynini.cross("2", "مئتان"), digit_100 + insert(" مئة"))
-    hundreds = (hundreds + tail(2, [two_digits, digit])).optimize()
-    thousands = pynini.union(pynini.cross("1", "ألف"), pynini.cross("2", "ألفان"), digit_1000 + insert(" اَلاف"))
-    thousands += tail(3, [hundreds, two_digits, digit])
+    hundred = pynini.union("مئة", "مائة")
+    two_hundred = pynini.union("مئت", "مائت") + pynini.union("ان", "ين", "ا", "ي")
+    hundreds = pynini.union(pynini.cross("1", hundred), pynini.cross("2", two_hundred),
+                            three_to_nine + insert(" ").ques + insert(hundred))
+    hundreds = (hundreds + tail(2, [two_digits, last_digit])).optimize()
+    thousand = pynini.union("آلاف", "اَلاف", "ألف", "ألفا", "ألفًا", "ألفاً")
+    thousands = pynini.union(pynini.cross("1", "ألف"), pynini.cross("2", pynini.union("ألفان", "ألفين", "ألفي")))
+    thousands |= (three_to_nine | two_digits | hundreds) + insert(" ") + insert(thousand)
+    thousands += tail(3, [hundreds, two_digits, last_digit])
     return (digit | two_digits | hundreds | thousands).optimize()
 
 
 class Cardinal(Processor):
-    """Number words up to 9999, e.g. ``سالب تسعة وتسعون`` -> ``-99``.
+    """Number words up to 999999, e.g. ``سالب تسعة وتسعون`` -> ``-99``.
 
     The tagger keeps the spoken words; the verbalizer writes the digits.
     """

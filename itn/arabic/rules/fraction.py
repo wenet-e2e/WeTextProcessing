@@ -25,7 +25,9 @@ class Fraction(Processor):
 
     A lone singular (``نصف``) or dual (``ثلثين``) fraction noun implies the
     numerator 1 or 2; plural nouns follow a numerator from 3 to 10; other
-    fractions are spoken ``X على Y``. The tagger keeps the words, dropping
+    fractions are spoken ``X على Y``. Without vowel marks خمس, سبع, تسع and
+    عشر are the numbers 5, 7, 9 and 10, and خمسين is 50, so these need their
+    damma to be fractions (``خُمس`` -> ``1/5``). The tagger keeps the words, dropping
     only the ``و`` and ``على`` joiners.
     """
 
@@ -59,7 +61,9 @@ class Fraction(Processor):
         plural += self.tag_field("denominator", self.plural)
         ratio = self.tag_field("numerator", self.number) + optional_space + delete("على") + optional_space
         ratio += insert(" ") + self.tag_field("denominator", self.number)
-        return integer.ques + (lone | plural | add_weight(ratio, 0.001))
+        # Prefer 25/50 over 5 20/50 for خمسة وعشرين على خمسين. A detached
+        # conjunction costs 0.01 in cardinal, so it still favors a mixed number.
+        return integer.ques + (lone | plural) | add_weight(add_weight(integer, 0.005).ques + ratio, 0.001)
 
     def verbalize_number(self):
         integer = self.verbalize_field("integer_part", self.number) + pynini.accep(" ")
