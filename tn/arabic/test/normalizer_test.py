@@ -88,6 +88,8 @@ def test_tag_then_verbalize_matches_normalize(normalizer):
     ("$7.05", [("money", {"currency_maj": "$", "integer_part": "7", "fractional_part": "05"})]),
     ("$7.00", [("money", {"currency_maj": "$", "integer_part": "7", "fractional_part": "00"})]),
     ("5د.ك", [("money", {"integer_part": "5", "currency_maj": "د.ك"})]),
+    ("عام 1990", [("word", {"value": "عام"}), ("cardinal", {"integer": "1990"})]),
+    ("5 مليون", [("cardinal", {"integer": "5"}), ("word", {"value": "مليون"})]),
     ("%6.88", [("measure", {"units": "%", "integer_part": "6", "fractional_part": "88"})]),
 ])
 def test_raw_field_tags(normalizer, written, expected):
@@ -137,6 +139,37 @@ def test_raw_field_tags(normalizer, written, expected):
     ("5-kg", "خمسة kg"),
 ])
 def test_hand_written(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("في عام 1990", "في عام ألف وتسع مئة وتسعون"),
+    ("(عام 1990)", "(عام ألف وتسع مئة وتسعون)"),
+    ("رقم 007", "رقم سبعة"),
+    ("5 مليون", "خمسة مليون"),
+    ("3000 متر", "ثلاثة اَلاف متر"),
+    ("10 سموات", "عشرة سموات"),
+    ("5 كلمات", "خمسة كلمات"),
+    ("if 9", "if تسعة"),
+    ("كم 5", "كم خمسة"),
+    ("طلاب النظام هم 40", "طلاب النظام هم أربعون"),
+    ("120 كم 75 ميل", "مئة وعشرون كيلومتر خمسة وسبعون ميل"),
+    ("10 سم 4 بوصات", "عشرة سنتيمتر أربعة بوصات"),
+])
+def test_words_next_to_numbers_stay_whole(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("5 م", "خمسة متر"),
+    ("5م", "خمسة متر"),
+    ("10 كم", "عشرة كيلومتر"),
+    ("5 كم/ساعة", "خمسة كيلومتر في ساعة"),
+    ("5 %من", "خمسة في المائة من"),
+    ("f9", "تسعة فهرنهايت"),
+    ("°C 5", "خمسة درجة مئوية"),
+])
+def test_units_next_to_numbers(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
 
 
