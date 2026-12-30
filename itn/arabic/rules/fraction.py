@@ -25,7 +25,9 @@ class Fraction(Processor):
 
     A lone singular (``نصف``) or dual (``ثلثين``) fraction noun implies the
     numerator 1 or 2; plural nouns follow a numerator from 3 to 10; other
-    fractions are spoken ``X على Y``. The tagger keeps the words, dropping
+    fractions are spoken ``X على Y``. Without vowel marks خمس, سبع, تسع and
+    عشر are the numbers 5, 7, 9 and 10, and خمسين is 50, so these need their
+    damma to be fractions (``خُمس`` -> ``1/5``). The tagger keeps the words, dropping
     only the ``و`` and ``على`` joiners.
     """
 

@@ -22,6 +22,7 @@ from itn.arabic.rules.fraction import Fraction
 from itn.arabic.rules.measure import Measure
 from itn.arabic.rules.money import Money
 from itn.arabic.rules.punctuation import Punctuation
+from itn.arabic.rules.spelled import Spelled
 from itn.arabic.rules.word import Word
 from tn.processor import Processor, RuleSpec
 
@@ -48,6 +49,8 @@ class InverseNormalizer(Processor):
             RuleSpec(fraction, 1.1),
             RuleSpec(Money(cardinal), 1.1),
             RuleSpec(Measure(cardinal, decimal, fraction), 1.1),
+            # Below money, or "وخمسين ألف دولار" would end in $1000.
+            RuleSpec(Spelled(cardinal), 1.0),
             RuleSpec(word, 100),
             RuleSpec(punctuation),
         )

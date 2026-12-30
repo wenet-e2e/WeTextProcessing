@@ -88,6 +88,7 @@ def test_tag_then_verbalize_matches_normalize(normalizer):
         "fractional_part": "خمسون",
         "currency_min": "سنت"
     })]),
+    ("القرن التاسع عشر", [("word", {"value": "القرن"}), ("spelled", {"value": "التاسع عشر"})]),
     ("عشرون في المائة", [("measure", {"integer": "عشرون", "units": "في المائة"})]),
 ])
 def test_raw_field_tags(normalizer, spoken, expected):
@@ -102,6 +103,81 @@ def test_raw_field_tags(normalizer, spoken, expected):
     ("سالب ستة وثمانية من عشرة", "-6.8"),
 ])
 def test_hand_written(normalizer, spoken, written):
+    assert normalizer.normalize(spoken) == written
+
+
+@pytest.mark.parametrize("spoken, written", [
+    ("خمس سنوات", "5 سنوات"),
+    ("خمسة أيام", "5 أيام"),
+    ("عشر دقائق", "10 دقائق"),
+    ("ثماني ساعات", "8 ساعات"),
+])
+def test_both_genders(normalizer, spoken, written):
+    assert normalizer.normalize(spoken) == written
+
+
+@pytest.mark.parametrize("spoken, written", [
+    ("خمسون", "50"),
+    ("خمسين", "50"),
+    ("خمسة وعشرين", "25"),
+    ("خمسة و عشرين", "25"),
+    ("إحدى وعشرين سنة", "21 سنة"),
+    ("أحد عشر لاعبا", "11 لاعبا"),
+    ("إحدى عشرة سنة", "11 سنة"),
+    ("اثني عشر", "12"),
+    ("اثنتي عشرة ساعة", "12 ساعة"),
+    ("أربعة عشر", "14"),
+    ("ثماني عشرة سنة", "18 سنة"),
+])
+def test_teens_and_both_cases_of_tens(normalizer, spoken, written):
+    assert normalizer.normalize(spoken) == written
+
+
+@pytest.mark.parametrize("spoken, written", [
+    ("مائة وخمسين", "150"),
+    ("مئتين وخمسة", "205"),
+    ("مئة وواحدة", "101"),
+    ("ثلاثمئة", "300"),
+    ("ثلاث مائة", "300"),
+    ("ثلاثمائة وخمسة وستين يوما", "365 يوما"),
+    ("ثمانمئة", "800"),
+    ("ثلاثة آلاف وخمسمئة", "3500"),
+    ("ألف وتسعمئة وخمسة وأربعين", "1945"),
+    ("ألفين وستة عشر", "2016"),
+    ("أحد عشر ألفًا", "11000"),
+    ("خمسين ألف", "50000"),
+    ("مئتي ألف", "200000"),
+    ("تسعمئة وتسعة وتسعين ألفا وتسعمئة وتسعة وتسعين", "999999"),
+    ("خمسين دولار", "$50"),
+    ("خمسة وعشرين في المائة", "25%"),
+])
+def test_hundreds_and_thousands(normalizer, spoken, written):
+    assert normalizer.normalize(spoken) == written
+
+
+@pytest.mark.parametrize("spoken", [
+    "القرن التاسع عشر",
+    "القرنين السابع عشر والثامن عشر",
+    "الساعة الثانية عشرة",
+    "الخمسة عشر عاما",
+    "وخمسة عشر رجلا",
+    "وثلاث مئة جندي",
+    "وخمسين ألف دولار",
+    "بضعة عشر رجلا",
+    "إحدى المدن",
+])
+def test_kept_number_words(normalizer, spoken):
+    assert normalizer.normalize(spoken) == spoken
+
+
+@pytest.mark.parametrize("spoken, written", [
+    ("خُمس السكان", "1/5 السكان"),
+    ("ثلاثة و خُمس", "3 1/5"),
+    ("أربعة أخماس", "4/5"),
+    ("ثلاثة أرباع", "3/4"),
+    ("خمسة وربع", "5 1/4"),
+])
+def test_unambiguous_fractions(normalizer, spoken, written):
     assert normalizer.normalize(spoken) == written
 
 
