@@ -112,7 +112,7 @@ class Cardinal(Processor):
         ordinal = (accep("No.") | accep("番号") | accep("番号は")) + digits.plus
         room = digits.plus + accep("号室")
         # others like 342388491
-        others = add_weight(digits**8 + digits.plus, 0.01)
+        others = sign.ques + add_weight(digits**8 + digits.plus, 0.01)
 
         self.cardinal = self.apply_input_processor(
             number | percent | ip | phone | ordinal | room | others,
