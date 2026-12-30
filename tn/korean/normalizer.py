@@ -51,6 +51,7 @@ class Normalizer(Processor):
         calendar = Date(cardinal)
         clock = Time(cardinal)
         telephone = Telephone()
+        whitelist = WhiteList(cardinal)
         rules = (
             RuleSpec(cardinal, 1.1),
             RuleSpec(calendar, 1.1),
@@ -62,7 +63,7 @@ class Normalizer(Processor):
             RuleSpec(Money(cardinal), 1.1),
             RuleSpec(Measure(cardinal, decimal, fraction), 1.1),
             RuleSpec(Punctuation(), 1.0),
-            RuleSpec(WhiteList(cardinal), 1.1),
+            RuleSpec(whitelist, 1.1),
             RuleSpec(telephone, 1.1),
             RuleSpec(Electronic(cardinal), 1.11),
         )
@@ -105,6 +106,9 @@ class Normalizer(Processor):
         boundary = other_end + separator | (digit_end | grouped) + self.DELETE_EXTRA_SPACE
         # Require a boundary after 시, 년 or 절 to avoid splitting 시간이, 년대 or 절지.
         standalone = add_weight(clock.hour_range_tagger | calendar.year_range_tagger | cardinal.chapter_verse_tagger, 1.1)
+        # Prefer the event name over a decimal only before 테러, including attached particles.
+        attack = ("테러" + self.NOT_SPACE.star) @ word.tagger
+        standalone |= add_weight(whitelist.september_11_tagger + separator + attack, 101.0)
         # Keep the clock reading unless a loss verb follows the score and its particle.
         loss = union("패하", "패한", "패해", "패했", "패할") + self.NOT_SPACE.star
         standalone |= add_weight(cardinal.score_tagger + self.DELETE_EXTRA_SPACE + (loss @ word.tagger), 101.1)

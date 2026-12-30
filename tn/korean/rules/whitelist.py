@@ -19,4 +19,7 @@ class WhiteList(Processor):
         graph |= pynini.cross("H", "H ") + number + pynini.cross("N", " N ") + number
         graph |= pynini.union("COVID", "Il", "HJR") + pynini.cross("-", " ") + number
         self.tagger = self.add_tokens(self.tag_field("value", graph))
+        september_11 = pynini.cross("9.11", "구일일")
+        self.september_11_tagger = self.add_tokens(self.tag_field("value", september_11))
+        graph |= september_11
         self.verbalizer = self.delete_tokens(self.verbalize_field("value", graph))
