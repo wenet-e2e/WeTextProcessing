@@ -13,7 +13,7 @@
 # limitations under the License.
 
 from pynini import accep, cross, string_file
-from pynini.lib.pynutil import delete, insert
+from pynini.lib.pynutil import add_weight, delete, insert
 
 from tn.processor import Processor
 from tn.utils import get_abs_path
@@ -66,23 +66,35 @@ class Cardinal(Processor):
         self.thousand = self.apply_input_processor(thousand, self.input_normalizer)
 
         # 10000-99999999  e.g. 1,115,000  10,000,000
-        ten_thousand = ((thousand_prefix | hundred_prefix | ten | digit) + insert("万") +
-                        (thousand
-                         | (rmzero + rmpunct + hundred)
-                         | (rmzero + rmpunct + rmzero + ten)
-                         | (rmzero + rmpunct + rmzero + rmzero + digit)
-                         | rmzero + rmpunct + rmzero**3))
-        # 100,000,000+
-        hundred_millon = ((thousand_prefix | hundred_prefix | ten | digit) + insert("億") + rmzero**2 + rmpunct + rmzero**2 +
-                          (thousand
-                           | (rmzero + rmpunct + hundred)
-                           | (rmzero + rmpunct + rmzero + ten)
-                           | (rmzero + rmpunct + rmzero + rmzero + digit)
-                           | rmzero + rmpunct + rmzero**3))
-        # 0-99999999
-        number = digits | ten | hundred | thousand | ten_thousand | hundred_millon
+        last_four = (thousand
+                     | (rmzero + rmpunct + hundred)
+                     | (rmzero + rmpunct + rmzero + ten)
+                     | (rmzero + rmpunct + rmzero + rmzero + digit)
+                     | rmzero + rmpunct + rmzero**3)
+        ten_thousand = (thousand_prefix | hundred_prefix | ten | digit) + insert("万") + last_four
+        # 100000000-999999999999  e.g. 125,000,000  10,250,000,000
+        # The digits before 億, like "10,0" in "10,000,000,000"
+        ten_prefix = teen + insert("十") + rmpunct + (digit | rmzero)
+        hundred_millions_prefix = teen + insert("百") + (ten_prefix | rmzero + rmpunct + (digit | rmzero))
+        hundred_millions = (digit
+                            | ten_prefix
+                            | hundred_millions_prefix
+                            | digit + insert("千") + (hundred_millions_prefix
+                                                     | (rmzero + ten_prefix)
+                                                     | (rmzero**2 + rmpunct + (digit | rmzero))))
+        # The four digits between 億 and 万, like "25,00" in "125,000,000"
+        ten_thousands = ((thousand_prefix
+                          | (rmzero + hundred_prefix)
+                          | (rmzero**2 + rmpunct + ten)
+                          | (rmzero**2 + rmpunct + rmzero + digit)) + insert("万")
+                         | rmzero**2 + rmpunct + rmzero**2)
+        hundred_million = hundred_millions + insert("億") + ten_thousands + last_four
+        # Long numbers without punctuation could be IDs, so "others" is preferred, except for ones like 100000000.
+        hundred_million = add_weight(hundred_million, 0.02) | hundred_millions + insert("億") + rmzero**4 + last_four
+        # 0-999999999999
+        number = digits | ten | hundred | thousand | ten_thousand | hundred_million
         self.positive_integer = self.apply_input_processor(number, self.input_normalizer)
-        # ±0.0 - ±99999999.99999999
+        # ±0.0 - ±999999999999.99999999
         number = sign.ques + number + (dot + digits.plus).ques
         self.number = self.apply_input_processor(number, self.input_normalizer)
 
@@ -100,7 +112,7 @@ class Cardinal(Processor):
         ordinal = (accep("No.") | accep("番号") | accep("番号は")) + digits.plus
         room = digits.plus + accep("号室")
         # others like 342388491
-        others = digits**8 + digits.plus
+        others = add_weight(digits**8 + digits.plus, 0.01)
 
         self.cardinal = self.apply_input_processor(
             number | percent | ip | phone | ordinal | room | others,
