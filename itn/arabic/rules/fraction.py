@@ -61,7 +61,9 @@ class Fraction(Processor):
         plural += self.tag_field("denominator", self.plural)
         ratio = self.tag_field("numerator", self.number) + optional_space + delete("على") + optional_space
         ratio += insert(" ") + self.tag_field("denominator", self.number)
-        return integer.ques + (lone | plural | add_weight(ratio, 0.001))
+        # Prefer 25/50 over 5 20/50 for خمسة وعشرين على خمسين. A detached
+        # conjunction costs 0.01 in cardinal, so it still favors a mixed number.
+        return integer.ques + (lone | plural) | add_weight(add_weight(integer, 0.005).ques + ratio, 0.001)
 
     def verbalize_number(self):
         integer = self.verbalize_field("integer_part", self.number) + pynini.accep(" ")

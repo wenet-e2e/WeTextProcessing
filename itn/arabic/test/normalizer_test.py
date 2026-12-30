@@ -176,8 +176,13 @@ def test_kept_number_words(normalizer, spoken):
     ("أربعة أخماس", "4/5"),
     ("ثلاثة أرباع", "3/4"),
     ("خمسة وربع", "5 1/4"),
+    ("خمسة وعشرين على خمسين", "25/50"),
+    ("خمسة وعشرون على خمسون", "25/50"),
+    ("خمسة و عشرين على خمسين", "5 20/50"),
 ])
 def test_unambiguous_fractions(normalizer, spoken, written):
+    assert normalizer.verbalize(normalizer.tag(spoken)) == written
+    assert normalizer.normalize_with_mapping(spoken).output_text == written
     assert normalizer.normalize(spoken) == written
 
 
