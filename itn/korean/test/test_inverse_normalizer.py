@@ -88,6 +88,20 @@ def test_counted_magnitude(normalizer, source, expected):
 
 
 @pytest.mark.parametrize("source,expected", [
+    ("무대 조명을 켰다", "무대 조명을 켰다"),
+    ("조명", "조명"),
+    ("조명이 밝다", "조명이 밝다"),
+    ("조명만이", "조명만이"),
+    ("조 명을", "1000000000000명을"),
+    ("일조명을", "1000000000000명을"),
+    ("1조명을", "1조명을"),
+])
+def test_lighting_and_people_counts(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
+@pytest.mark.parametrize("source,expected", [
     ("한 시간이", "1시간이"),
     ("두시간", "2시간"),
     ("백 시간", "100 h"),
