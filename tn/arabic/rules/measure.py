@@ -51,6 +51,8 @@ class Measure(Processor):
         per = pynini.cross("/", "في")
         rate = per + insert(" ") + unit | unit + insert(" ") + per
         self.units = (unit + (insert(" ") + rate).ques | rate).optimize()
+        # Arabic abbreviations follow the number: 120 كم, but كم 120 asks "how many".
+        self.units_before = ((self.ALPHA | self.PUNCT | "°").plus @ self.units).optimize()
         self.letters = self.ALPHA.plus.optimize()
         self.times = pynini.union("x", "X")
 
@@ -62,7 +64,8 @@ class Measure(Processor):
         quantity = sign.ques + integer | decimal | self.fraction.tag_number()
         units = self.tag_field("units", self.units)
         space = delete(" ").ques
-        graph = quantity + space + insert(" ") + units | units + space + insert(" ") + quantity
+        graph = quantity + space + insert(" ") + units
+        graph |= self.tag_field("units", self.units_before) + space + insert(" ") + quantity
         # Latin letters joined by a dash or an "x" multiplier keep their spelling.
         plain = self.tag_field("integer", cardinal.graph)
         letters = self.tag_field("letters", self.letters)
