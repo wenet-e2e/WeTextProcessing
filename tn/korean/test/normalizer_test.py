@@ -250,6 +250,7 @@ def test_percentage_range(normalizer, written, spoken):
     ("6cmX6cm", "육 센티미터 곱하기 육 센티미터"),
     ("56mmX56mm", "오십육 밀리미터 곱하기 오십육 밀리미터"),
     ("36mm*24mm", "삼십육 밀리미터 곱하기 이십사 밀리미터"),
+    ("3136 mm2", "삼천백삼십육 제곱밀리미터"),
     ("6cm", "육 센티미터"),
 ])
 def test_measure_dimensions(normalizer, written, spoken):
