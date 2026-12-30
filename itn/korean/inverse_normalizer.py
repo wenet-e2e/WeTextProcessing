@@ -105,6 +105,9 @@ class InverseNormalizer(Processor):
         group = with_ending(self.PUNCT.star + (self.PUNCT - ".")).star + group
         # A spaced fraction must not take just the 이 from 십 분의 이야기.
         group |= add_weight(fraction.spaced_tagger, 1.0)
+        # Prefer 조명 (lighting) as a whole word, leaving 조 명 and 일조명 as counts.
+        lighting = "조명" + josa_graph(("이", "은", "을")).ques
+        group |= add_weight(word.add_tokens(word.tag_field("value", lighting)), 1.0)
         self.tagger = self.DELETE_SPACE + group + (delete(self.SPACE.plus) + group).star + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
         verbalize = self.verbalizer_union(rules)
