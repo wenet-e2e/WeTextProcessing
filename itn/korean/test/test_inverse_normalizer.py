@@ -218,6 +218,16 @@ def test_both_teams_and_honorific(normalizer, source, expected):
 
 
 @pytest.mark.parametrize("source,expected", [
+    ("산 채로", "산 채로"),
+    ("산 채로 넘기는 것이다.", "산 채로 넘기는 것이다."),
+    ("산", "mt."),
+])
+def test_alive_and_mountain_abbreviation(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
+@pytest.mark.parametrize("source,expected", [
     ("열대 우림을 따라", "열대 우림을 따라"),
     ("열대 저기압", "열대 저기압"),
     ("열대 폭풍인", "열대 폭풍인"),
