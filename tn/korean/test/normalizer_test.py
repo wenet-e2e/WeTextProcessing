@@ -455,6 +455,19 @@ def test_hyphenated_names(normalizer, written, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("9.11테러는", "구일일 테러는"),
+    ("9.11 테러", "구일일 테러"),
+    ("9.11", "구점일일"),
+    ("9.11%", "구점일일 퍼센트"),
+    ("19.11테러", "십구점일일 테러"),
+    ("2001.9.11테러", "이천일년 구월 십일일 테러"),
+])
+def test_september_11(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("1/4분기", "일사분기"),
     ("2/4분기", "이사분기"),
     ("3/4분기", "삼사분기"),
