@@ -90,6 +90,12 @@ class TestNormalizer:
                     "decimal": "五角八分"
                 },
             ),
+            ("四乘x加y", "4x+y", "math", {
+                "value": "四乘x加y"
+            }),
+            ("二乘三加x", "2×3+x", "math", {
+                "value": "二乘三加x"
+            }),
         ],
     )
     def test_raw_tags_and_exact_mapping(self, normalizer, spoken, written, token_type, raw_fields):
