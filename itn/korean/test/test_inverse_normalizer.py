@@ -395,6 +395,20 @@ def test_management_and_separate_numbers(normalizer, source, expected):
 
 
 @pytest.mark.parametrize("source,expected", [
+    ("만일 확인되면", "만일 확인되면"),
+    ("만일 내일 비가 온다면", "만일 내일 비가 온다면"),
+    ("만일 오 분 후에 오면", "만일 05 후에 오면"),
+    ("만일", "10001"),
+    ("만일 이상", "10001 이상"),
+    ("만일 원 이상이면", "₩10001 이상이면"),
+    ("만일 명이 모이면", "10001명이 모이면"),
+])
+def test_conditional_manil_and_cardinal(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
+@pytest.mark.parametrize("source,expected", [
     ("만 오백", "10500"),
     ("이백오십만 삼천", "2503000"),
     ("삼억 이천만 오백", "320000500"),
