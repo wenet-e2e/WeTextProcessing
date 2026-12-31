@@ -338,6 +338,20 @@ def test_native_counters_with_ending(normalizer, written, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("7척의 배", "일곱척의 배"),
+    ("7척의 배.", "일곱척의 배."),
+    ("2척의 배가", "두척의 배가"),
+    ("12척의 선박을", "열두척의 선박을"),
+    ("107척의 배", "백칠 척의 배"),
+    ("6척의 키", "육 척의 키"),
+    ("7척의 배경", "칠 척의 배경"),
+])
+def test_ship_counter(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("제3장을 읽다", "제 삼 장을 읽다"),
     ("제2권의 제목", "제 이 권의 제목"),
     ("제3장", "제 삼 장"),
