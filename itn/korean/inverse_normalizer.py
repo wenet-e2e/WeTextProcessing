@@ -109,6 +109,8 @@ class InverseNormalizer(Processor):
         # Prefer 조명 (lighting) as a whole word, leaving 조 명 and 일조명 as counts.
         lighting = "조명" + (josa_graph(("이", "은", "을")) | "만이").ques
         group |= add_weight(word.add_tokens(word.tag_field("value", lighting)), 1.0)
+        # Keep 세 with written digits so 루이 16세 마리 does not become 루이 16 3마리.
+        group |= add_weight(word.add_tokens(word.tag_field("value", self.DIGIT.plus + "세")), 1.0)
         separator = delete(self.SPACE.plus)
         rest = (separator + group).star
         # Prefer initial 만일 ("if") over 10001 only with a later conditional ending.
