@@ -535,6 +535,51 @@ def test_domain_before_particle(normalizer, address, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("2-5일", "이일에서 오일"),
+    ("10-15일", "십일에서 십오일"),
+    ("1-31일", "일일에서 삼십일일"),
+    ("31-1일", "삼십일일에서 일일"),
+    ("02-05일", "이일에서 오일"),
+])
+def test_day_range(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    result = normalizer.normalize_with_mapping(written)
+    assert result.output_text == spoken
+    mapping, = result.mappings
+    assert mapping.token_type == "date"
+    assert mapping.input_text == written
+    assert mapping.output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken, ranges", [
+    ("코스는 보통 2-5일 정도이며", "코스는 보통 이일에서 오일 정도이며",
+     [("2-5일", "이일에서 오일")]),
+    ("2-5일 7일", "이일에서 오일 칠일",
+     [("2-5일", "이일에서 오일"), ("7일", "칠일")]),
+    ("7일 2-5일", "칠일 이일에서 오일",
+     [("7일", "칠일"), ("2-5일", "이일에서 오일")]),
+    ("2-5일 및 7-9일", "이일에서 오일 및 칠일에서 구일",
+     [("2-5일", "이일에서 오일"), ("7-9일", "칠일에서 구일")]),
+])
+def test_day_range_context(normalizer, written, spoken, ranges):
+    assert normalizer.normalize(written) == spoken
+    result = normalizer.normalize_with_mapping(written)
+    assert result.output_text == spoken
+    assert [(m.input_text, m.output_text) for m in result.mappings if m.token_type == "date"] == ranges
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("102-5일", "백이 마이너스 오일"),
+    ("912-5일", "구백십이 마이너스 오일"),
+    ("2-5일정", "이 마이너스 오 일정"),
+    ("2-5", "이 마이너스 오"),
+])
+def test_day_range_boundaries(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("1995-1996년", "천구백구십오년부터 천구백구십육년 "),
     ("2000-2001년", "이천년부터 이천일년 "),
 ])
