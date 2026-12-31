@@ -88,6 +88,17 @@ def test_counted_magnitude(normalizer, source, expected):
 
 
 @pytest.mark.parametrize("source,expected", [
+    ("루이 16세 마리 앙투아네트", "루이 16세 마리 앙투아네트"),
+    ("루이 16세, 마리 앙투아네트", "루이 16세, 마리 앙투아네트"),
+    ("고양이 세 마리", "고양이 3마리"),
+    ("열세 마리", "13마리"),
+])
+def test_written_se_and_animal_counts(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
+@pytest.mark.parametrize("source,expected", [
     ("무대 조명을 켰다", "무대 조명을 켰다"),
     ("조명", "조명"),
     ("조명이 밝다", "조명이 밝다"),
