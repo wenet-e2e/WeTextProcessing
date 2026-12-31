@@ -33,18 +33,25 @@ class Math(Processor):
 
         number = self.cardinal.number
         # Keep range and ratio words (到, 比) numeric: 从A到B is not math.
-        numeric = number + (operator + number).plus
+        numeric_operator = operator | cross("乘以", "×")
+        numeric = number + (numeric_operator + number).plus
         variable = self.ALPHA | cross("阿尔法", "a") | union(*"αβγδεζηθικλμνξοπρστυφχψω")
         arithmetic = union("加", "减", "除", "等于") @ operator
         multiply = union("乘", "乘以")
+        multiply_sign = cross(multiply, "×")
 
         # A numeric coefficient is written next to the variable (四乘x -> 4x).
         # Keep an explicit multiplication sign after a variable (x乘y -> x×y).
         coefficient = number + delete(multiply) + variable
-        product = variable + (cross(multiply, "×") + (variable | number)).plus
-        term = variable | number | coefficient | product
+        factor = variable | number
+        product = (variable | coefficient) + (multiply_sign + factor).plus
+        # Numeric subexpressions are operands too, so mixed expressions convert
+        # as a whole instead of splitting around a new variable subexpression.
+        numeric_product = numeric + (multiply_sign + factor).plus
+        term = numeric | numeric_product | variable | number | coefficient | product
         self.graph = (
-            numeric | coefficient | product | term + (arithmetic + term).plus
+            numeric | coefficient | product | numeric_product
+            | term + (arithmetic + term).plus
         ).optimize()
         self.tagger = self.add_tokens(self.tag_field("value", self.graph))
 
