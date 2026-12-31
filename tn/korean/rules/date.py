@@ -34,6 +34,8 @@ class Date(Processor):
         regular_month = pynini.difference(month_inputs, self.input_projection(exceptions)) @ cardinal.graph
         month_number = (strip_zero + (exceptions | regular_month)).optimize()
         day_number = (strip_zero + (day_inputs @ cardinal.graph)).optimize()
+        day_range = day_number + pynini.cross("-", "일에서 ") + day_number + "일"
+        self.day_range_tagger = self.add_tokens(self.tag_field("day", day_range))
         year_digits = (self.DIGIT - "0") + pynini.closure(self.DIGIT, 0, 3)
         year_number = (delete("0").closure(0, 3) + (year_digits @ cardinal.graph)).optimize()
         year_four = ((pynini.union("1", "2") + self.DIGIT**3) @ cardinal.graph).optimize()
@@ -117,6 +119,7 @@ class Date(Processor):
         self.tagger = self.add_tokens(pynini.union(*forms))
 
         readings = [self.verbalize_field("quarter", self.quarter)]
+        readings.append(self.verbalize_field("day", day_range))
         readings.append(self.verbalize_field("year", year_range) + insert(" "))
         for fields in sequences:
             graph = self.verbalize_field(fields[0], semantic[fields[0]])

@@ -104,8 +104,9 @@ class Normalizer(Processor):
         digit_end = ((self.VSIGMA + self.DIGIT) @ token).optimize()
         other_end = ((self.VSIGMA + (self.VCHAR - self.DIGIT)) @ token).optimize()
         boundary = other_end + separator | (digit_end | grouped) + self.DELETE_EXTRA_SPACE
-        # Require a boundary after 시, 년 or 절 to avoid splitting 시간이, 년대 or 절지.
-        standalone = add_weight(clock.hour_range_tagger | calendar.year_range_tagger | cardinal.chapter_verse_tagger, 1.1)
+        # Require a boundary after 시, 년, 일 or 절 to avoid splitting 시간이, 년대, 일정 or 절지.
+        ranges = clock.hour_range_tagger | calendar.year_range_tagger | calendar.day_range_tagger
+        standalone = add_weight(ranges | cardinal.chapter_verse_tagger, 1.1)
         # Prefer the event name over a decimal only before 테러, including attached particles.
         attack = ("테러" + self.NOT_SPACE.star) @ word.tagger
         standalone |= add_weight(whitelist.september_11_tagger + separator + attack, 101.0)
