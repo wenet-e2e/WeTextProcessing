@@ -58,6 +58,7 @@ class InverseNormalizer(Processor):
         fraction = Fraction(cardinal, decimal)
         money = Money(decimal)
         word = Word()
+        word_rule = RuleSpec(word, 100)
         rules = (
             RuleSpec(cardinal, 1.1),
             RuleSpec(ordinal, 1.1),
@@ -69,7 +70,7 @@ class InverseNormalizer(Processor):
             RuleSpec(Telephone(), 1.1),
             RuleSpec(Measure(cardinal), 1.1),
             RuleSpec(Whitelist(), 1.01),
-            RuleSpec(word, 100),
+            word_rule,
         )
         classify = self.tagger_union(rules)
         # Require a word boundary for durations so 중요한 시간 cannot become 중요 1시간.
@@ -108,7 +109,15 @@ class InverseNormalizer(Processor):
         # Prefer 조명 (lighting) as a whole word, leaving 조 명 and 일조명 as counts.
         lighting = "조명" + (josa_graph(("이", "은", "을")) | "만이").ques
         group |= add_weight(word.add_tokens(word.tag_field("value", lighting)), 1.0)
-        self.tagger = self.DELETE_SPACE + group + (delete(self.SPACE.plus) + group).star + self.DELETE_SPACE
+        separator = delete(self.SPACE.plus)
+        rest = (separator + group).star
+        # Prefer initial 만일 ("if") over 10001 only with a later conditional ending.
+        manil = add_weight("만일" @ word.tagger, 1.0)
+        ending = (self.NOT_SPACE.plus + "면" + self.PUNCT.star) @ word.tagger
+        # Break ties at existing spaces so 오 분 후에 keeps 후에 together.
+        middle = add_weight(separator + group, self.MIN_NEG_WEIGHT).star
+        conditional = manil + middle + separator + add_weight(ending, word_rule.tagger_weight)
+        self.tagger = self.DELETE_SPACE + (group | conditional) + rest + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
         verbalize = self.verbalizer_union(rules)
         self.verbalizer = verbalize + (self.INSERT_SPACE + verbalize).star
