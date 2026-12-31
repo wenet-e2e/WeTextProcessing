@@ -12,7 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from pynini import string_file
+from pynini import cross, string_file, union
+from pynini.lib.pynutil import delete
+
 from itn.chinese.rules.cardinal import Cardinal
 from tn.processor import Processor
 from itn.utils import get_abs_path
@@ -30,7 +32,20 @@ class Math(Processor):
         operator = string_file(get_abs_path("chinese/data/math/operator.tsv"))
 
         number = self.cardinal.number
-        self.graph = number + (operator + number).plus
+        # Keep range and ratio words (到, 比) numeric: 从A到B is not math.
+        numeric = number + (operator + number).plus
+        variable = self.ALPHA | cross("阿尔法", "a") | union(*"αβγδεζηθικλμνξοπρστυφχψω")
+        arithmetic = union("加", "减", "除", "等于") @ operator
+        multiply = union("乘", "乘以")
+
+        # A numeric coefficient is written next to the variable (四乘x -> 4x).
+        # Keep an explicit multiplication sign after a variable (x乘y -> x×y).
+        coefficient = number + delete(multiply) + variable
+        product = variable + (cross(multiply, "×") + (variable | number)).plus
+        term = variable | number | coefficient | product
+        self.graph = (
+            numeric | coefficient | product | term + (arithmetic + term).plus
+        ).optimize()
         self.tagger = self.add_tokens(self.tag_field("value", self.graph))
 
     def build_verbalizer(self):
