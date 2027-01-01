@@ -391,6 +391,47 @@ def test_native_counters_with_ending(normalizer, written, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("3-4명", "세명에서 네명"),
+    ("1~2명", "한명에서 두명"),
+    ("3-4명이 왔다", "세명에서 네명이 왔다"),
+    ("1-2시간", "한시간에서 두시간"),
+    ("3-4살짜리", "세살에서 네살짜리"),
+    ("30-50명", "서른명에서 오십 명"),
+    ("1,000~2,000명", "천 명에서 이천 명"),
+    ("10-20분", "십분에서 이십분"),
+    ("5-10초", "오초에서 십초"),
+    ("3-4개월간", "삼 개월에서 사 개월간"),
+    ("3-4명, 5-6명이", "세명에서 네명, 다섯명에서 여섯명이"),
+    ("(3-4명)", "왼쪽 괄호 세명에서 네명 오른쪽 괄호"),
+    ("「3-4권」", "「 세권에서 네권 」"),
+    ("제3-4장을", "제 삼 마이너스 사 장을"),
+    ("제 3-4장을", "제 삼 마이너스 사 장을"),
+    ("제1~3권을", "제 일 ~ 삼 권을"),
+    ("1-2-3명", "일 마이너스 이 마이너스 세명"),
+    ("A1-2명", "A 일 마이너스 두명"),
+    ("-3-4명", "마이너스 삼 마이너스 네명"),
+    ("1.5-2시간", "일점오 마이너스 두시간"),
+    ("3-4개국", "삼 마이너스 사 개국"),
+    ("20~30대", "이십 ~ 삼십 대"),
+])
+def test_counter_range(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.verbalize(normalizer.tag(written)) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("8월 5일 공연 중", "팔월 오일 공연 중"),
+    ("3월 10일 화산의", "삼월 십일 화산의"),
+    ("8월 5일 화", "팔월 오일 화요일"),
+    ("8월 5일(화)", "팔월 오일 화요일"),
+])
+def test_word_after_date(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("7척의 배", "일곱척의 배"),
     ("7척의 배.", "일곱척의 배."),
     ("2척의 배가", "두척의 배가"),

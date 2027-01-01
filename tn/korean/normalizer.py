@@ -117,6 +117,10 @@ class Normalizer(Processor):
         # Keep ~ literal in ordinal lists such as 제1~3권을.
         integer = cardinal.integer_tagger
         standalone |= add_weight(integer + marks.tilde_tagger + integer, 3.2)
+        # A mark may follow a counter range unless more digits do, as in 3-4명,5-6명.
+        closing = (cardinal.marks + difference(self.NOT_SPACE, self.DIGIT).star) @ word.tagger
+        closing |= add_weight(")" @ whitelist.tagger, -0.001)
+        standalone |= add_weight(cardinal.range_tagger, 1.1) + closing.ques
         # Prefer the event name over a decimal only before 테러, including attached particles.
         attack = ("테러" + self.NOT_SPACE.star) @ word.tagger
         standalone |= add_weight(whitelist.september_11_tagger + separator + attack, 101.0)
@@ -132,6 +136,11 @@ class Normalizer(Processor):
         cut = letter + '" } cardinal { ordinal_reference: "제 '
         # Adjacent tags have one space, while an input space adds a second. Reject suffixes of A1~3 or 1~2~3.
         cut |= "} " + (integer + marks.tilde_tagger).project("output")
+        # Only an opening bracket may touch a counter range, and after 제 its numbers are ordinal (제 3-4장).
+        counter_range = cardinal.range_tagger.copy().project("output")
+        cut |= difference(self.VCHAR, cardinal.brackets) + '" } ' + counter_range
+        cut |= "} } " + counter_range
+        cut |= '"' + cardinal.brackets.ques + '제" }' + self.SPACE.plus + counter_range
         tokens = tokens @ difference(self.VSIGMA, self.VSIGMA + cut + self.VSIGMA)
         self.tagger = self.DELETE_SPACE + tokens + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
