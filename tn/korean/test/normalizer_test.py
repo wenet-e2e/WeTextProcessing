@@ -41,6 +41,16 @@ def normalizer(shared_pipeline):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("대리운반 - 특히", "대리운반 - 특히"),
+    ("크기는 - 엄청난 수량으로 인해 - 가려진다!", "크기는 - 엄청난 수량으로 인해 - 가려진다!"),
+    ("10 - 3", "십 마이너스 삼"),
+])
+def test_spaced_hyphen(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("041(334)7112", "영사일 삼삼사 칠일일이"),
     ("02(1234)5678", "영이 일이삼사 오육칠팔"),
 ])
