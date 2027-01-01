@@ -247,6 +247,23 @@ def test_percentage_range(normalizer, written, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("120~160", "백이십 부터 백육십"),
+    ("선상에는 120~160 세제곱미터", "선상에는 백이십 부터 백육십 세제곱미터"),
+    ("1~3", "일 부터 삼"),
+    ("1~2~3", "일 ~ 이 ~ 삼"),
+    ("A1~3", "A 일 ~ 삼"),
+    ("안녕~", "안녕~"),
+    ("2~3km의", "이 ~ 삼 킬로미터의"),
+])
+def test_tilde_range(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    result = normalizer.normalize_with_mapping(written)
+    assert result.output_text == spoken
+    if "부터" in spoken:
+        assert [(m.input_text, m.output_text) for m in result.mappings if m.token_type == "punctuation"] == [("~", "부터")]
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("6cmX6cm", "육 센티미터 곱하기 육 센티미터"),
     ("56mmX56mm", "오십육 밀리미터 곱하기 오십육 밀리미터"),
     ("36mm*24mm", "삼십육 밀리미터 곱하기 이십사 밀리미터"),

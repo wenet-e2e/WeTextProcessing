@@ -13,4 +13,6 @@ class Punctuation(Processor):
         super().__init__("punctuation", token_orders={})
         graph = pynini.cross("〜", "부터") | pynini.accep("부터")
         self.tagger = self.add_tokens(self.tag_field("value", graph))
+        self.tilde_tagger = self.add_tokens(self.tag_field("value", pynini.accep("~")))
+        graph |= pynini.cross("~", "부터")
         self.verbalizer = self.delete_tokens(self.verbalize_field("value", graph))
