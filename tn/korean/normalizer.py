@@ -108,6 +108,10 @@ class Normalizer(Processor):
         # Require a boundary after 시, 년, 일 or 절 to avoid splitting 시간이, 년대, 일정 or 절지.
         ranges = clock.hour_range_tagger | calendar.year_range_tagger | calendar.day_range_tagger
         standalone = add_weight(ranges | cardinal.chapter_verse_tagger, 1.1)
+        # 척 also measures length, so require a following ship noun.
+        ship = "배" + union("가", "를", "는", "와").ques | "선박" + union("이", "을", "은", "과").ques
+        ship_word = (ship + self.PUNCT.star) @ word.tagger
+        standalone |= add_weight(cardinal.ship_tagger + self.DELETE_EXTRA_SPACE + ship_word, 101.1)
         # Keep ~ literal in ordinal lists such as 제1~3권을.
         integer = cardinal.integer_tagger
         standalone |= add_weight(integer + marks.tilde_tagger + integer, 3.2)

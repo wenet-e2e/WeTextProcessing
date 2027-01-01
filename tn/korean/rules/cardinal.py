@@ -100,7 +100,9 @@ class Cardinal(Processor):
         parens = self.tag_field("negative", pynini.accep("(")) + insert(" ") + delete(" ").star
         parens += integer + delete(" ").star + delete(")")
         counters = self.counters | self.counters_with_ending
-        counter = self.tag_field("integer", self.native) + insert(" ") + self.tag_field("counter", counters)
+        native = self.tag_field("integer", self.native) + insert(" ")
+        counter = native + self.tag_field("counter", counters)
+        self.ship_tagger = self.add_tokens(native + self.tag_field("counter", pynini.accep("척의")))
         serial = self.tag_field("signal", self.signals) + self.DELETE_SPACE + insert(" ")
         serial += self.tag_field("serial", self.serial)
         self.score_tagger = self.add_tokens(self.tag_field("score", self.score))
@@ -116,7 +118,7 @@ class Cardinal(Processor):
     def build_verbalizer(self):
         integer = self.verbalize_field("integer", self.graph)
         counter = self.verbalize_field("integer", self.native) + self.verbalize_field(
-            "counter", self.counters | self.counters_with_ending, leading_space=True)
+            "counter", self.counters | self.counters_with_ending | "척의", leading_space=True)
         serial = self.verbalize_field("signal", self.signals) + insert(" ")
         serial += self.verbalize_field("serial", self.serial, leading_space=True)
         reference = self.verbalize_field("chapter_verse", self.chapter_verse)
