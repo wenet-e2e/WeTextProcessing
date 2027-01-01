@@ -54,7 +54,8 @@ class Date(Processor):
                             + self.tag_field("weekday", weekday)
                             + self.DELETE_SPACE + delete(right) + self.DELETE_SPACE)
         standalone_weekday = self.tag_field("weekday", full_week) | pynini.union(*brackets)
-        weekday_tag = self.tag_field("weekday", week) | standalone_weekday
+        # Break ties: 5일 공연 and 10일 화산 keep the word instead of reading 공휴일 or 화요일.
+        weekday_tag = add_weight(self.tag_field("weekday", week), 0.001) | standalone_weekday
 
         month_suffix = pynini.accep("월") + pynini.union("에", "은", "는", "에는", "에서").ques
         written = {

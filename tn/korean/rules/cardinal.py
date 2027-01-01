@@ -79,6 +79,7 @@ class Cardinal(Processor):
             | after_consonant + pynini.union("을", "은", "이", "과", "이나")
             | after_liquid + "로"
             | pynini.difference(after_consonant, after_liquid) + "으로").optimize()
+        self.counter_range = self.range_graph(ending)
         # 제 makes a number ordinal, so 제3장을 is Sino-Korean while 사진 3장을 is native.
         self.brackets = pynini.union("(", pynini.escape("["), "「", "『", "《", "〈", "“", "‘")
         self.marks = self.PUNCT | self.brackets | pynini.union(
@@ -91,6 +92,25 @@ class Cardinal(Processor):
         self.signals = pynini.union("번호는", "번호가", "번호를", "연락처는", "연락처가", "연락처를")
         separator = delete(pynini.union("-", ".", " ")).ques
         self.serial = ((self.digits + separator)**2 + self.digits + (separator + self.digits).star).optimize()
+
+    def range_graph(self, ending):
+        """Reads both ends of a range with the unit, as in 3-4명 or 10~20분."""
+        hyphen = pynini.union("-", "~")
+        sino = pynini.difference(self.input_projection(self.graph), self.input_projection(self.native)) @ self.graph
+        number = self.native | sino + insert(" ")
+        forms = []
+        for counter in self.input_projection(self.counters).paths().istrings():
+            counters = (counter + self.VSIGMA) @ (self.counters | self.counters_with_ending)
+            forms.append(number + pynini.cross(hyphen, counter + "에서 ") + number + counters)
+        # Minutes, seconds and months take Sino-Korean numerals.
+        vowel_particle = pynini.union("를", "는", "가", "와", "나", "로")
+        consonant_particle = pynini.union("을", "은", "이", "과", "이나", "으로")
+        for unit, space, particle in (("분", "", consonant_particle), ("초", "", vowel_particle),
+                                      ("개월", " ", consonant_particle)):
+            value = self.graph + insert(space)
+            counters = unit + (ending | "간" | particle).ques
+            forms.append(value + pynini.cross(hyphen, unit + "에서 ") + value + counters)
+        return pynini.union(*forms).optimize()
 
     def build_tagger(self):
         integer = self.tag_field("integer", self.graph)
@@ -106,6 +126,7 @@ class Cardinal(Processor):
         serial = self.tag_field("signal", self.signals) + self.DELETE_SPACE + insert(" ")
         serial += self.tag_field("serial", self.serial)
         self.score_tagger = self.add_tokens(self.tag_field("score", self.score))
+        self.range_tagger = self.add_tokens(self.tag_field("range", self.counter_range))
         self.chapter_verse_tagger = self.add_tokens(self.tag_field("chapter_verse", self.chapter_verse))
         # A space after 제 is common before 장 and 권; elsewhere it may be "my" (제 2명의 친구).
         digits = self.input_projection(self.graph)
@@ -123,5 +144,6 @@ class Cardinal(Processor):
         serial += self.verbalize_field("serial", self.serial, leading_space=True)
         reference = self.verbalize_field("chapter_verse", self.chapter_verse)
         reference |= self.verbalize_field("score", self.score)
+        reference |= self.verbalize_field("range", self.counter_range)
         reference |= self.verbalize_field("ordinal_reference", self.ordinal_reference)
         self.verbalizer = self.delete_tokens(self.sign_verbalizer.ques + (integer | counter) | serial | reference)
