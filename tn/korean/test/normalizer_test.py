@@ -286,6 +286,34 @@ def test_measure_dimensions(normalizer, written, spoken):
 
 
 @pytest.mark.parametrize("written, spoken", [
+    ("25℃", "이십오 도"),
+    ("-5℃", "마이너스 오 도"),
+    ("25.5°C의", "이십오점오 도의"),
+    ("25°", "이십오 도"),
+    ("5㎏", "오 킬로그램"),
+    ("100mg나", "백 밀리그램이나"),
+    ("60㎡", "육십 제곱미터"),
+    ("60m²", "육십 제곱미터"),
+    ("3m2", "삼 제곱미터"),
+    ("3m3", "삼 세제곱미터"),
+    ("15cm2", "십오 제곱센티미터"),
+    ("3m", "삼 미터"),
+    ("100kcal", "백 킬로칼로리"),
+    ("5,000mAh", "오천 밀리암페어시"),
+    ("3.5kWh", "삼점오 킬로와트시"),
+    ("2.4GHz", "이점사 기가헤르츠"),
+    ("16GB", "십육 기가바이트"),
+    ("512MB/s", "오백십이 메가바이트 퍼 초"),
+    ("120Mbps", "백이십 메가비피에스"),
+    ("3MBA", "삼 MBA"),
+    ("5G", "오 G"),
+])
+def test_symbol_units(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
     ("7.75kg나", "칠점칠오 킬로그램이나"),
     ("7.75kg", "칠점칠오 킬로그램"),
     ("2kg이나", "이 킬로그램이나"),
