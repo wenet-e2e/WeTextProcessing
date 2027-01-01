@@ -52,6 +52,7 @@ class Normalizer(Processor):
         clock = Time(cardinal)
         telephone = Telephone()
         whitelist = WhiteList(cardinal)
+        marks = Punctuation()
         rules = (
             RuleSpec(cardinal, 1.1),
             RuleSpec(calendar, 1.1),
@@ -62,7 +63,7 @@ class Normalizer(Processor):
             RuleSpec(word, 100, verbalize=False),
             RuleSpec(Money(cardinal), 1.1),
             RuleSpec(Measure(cardinal, decimal, fraction), 1.1),
-            RuleSpec(Punctuation(), 1.0),
+            RuleSpec(marks, 1.0),
             RuleSpec(whitelist, 1.1),
             RuleSpec(telephone, 1.1),
             RuleSpec(Electronic(cardinal), 1.11),
@@ -111,6 +112,9 @@ class Normalizer(Processor):
         ship = "배" + union("가", "를", "는", "와").ques | "선박" + union("이", "을", "은", "과").ques
         ship_word = (ship + self.PUNCT.star) @ word.tagger
         standalone |= add_weight(cardinal.ship_tagger + self.DELETE_EXTRA_SPACE + ship_word, 101.1)
+        # Keep ~ literal in ordinal lists such as 제1~3권을.
+        integer = cardinal.integer_tagger
+        standalone |= add_weight(integer + marks.tilde_tagger + integer, 3.2)
         # Prefer the event name over a decimal only before 테러, including attached particles.
         attack = ("테러" + self.NOT_SPACE.star) @ word.tagger
         standalone |= add_weight(whitelist.september_11_tagger + separator + attack, 101.0)
@@ -123,6 +127,8 @@ class Normalizer(Processor):
         tokens = loop + (whole | standalone | digit_end.star + (token | grouped))
         # 제 before a space is not cut out of a word, so 어제 1권과 2권을 does not become 어 and 제 1권.
         cut = letter + '" } cardinal { ordinal_reference: "제 '
+        # Adjacent tags have one space, while an input space adds a second. Reject suffixes of A1~3 or 1~2~3.
+        cut |= "} " + (integer + marks.tilde_tagger).project("output")
         tokens = tokens @ difference(self.VSIGMA, self.VSIGMA + cut + self.VSIGMA)
         self.tagger = self.DELETE_SPACE + tokens + self.DELETE_SPACE
         self.tagger |= word.add_tokens(word.tag_field("value", self.SPACE.plus))
