@@ -33,6 +33,12 @@ class Telephone(Processor):
         separated = first + insert(" ") + exchange + separator + insert(" ")
         parenthesized = first_block + pynini.cross("(", " ") + exchange + pynini.cross(")", " ")
         self.number_part = ((separated | parenthesized) + digit**4).optimize()
+        # Nationwide service numbers have no area code. A later year after the hyphen, as in 1800-1900, is a period.
+        prefixes = "1544 1566 1577 1588 1599 1600 1644 1661 1666 1670 1688 1800 1855 1877 1899".split()
+        service = pynini.union(*(
+            prefix + "-" + pynini.difference(self.DIGIT**4, pynini.union(*map(str, range(int(prefix) + 1, 2101))))
+            for prefix in prefixes))
+        self.service_number = (service @ (digit**4 + pynini.cross("-", " ") + digit**4)).optimize()
         self.country_code = (delete("+") + insert("국가번호 ") + pynini.closure(digit, 1, 3)).optimize()
 
         country = self.tag_field("country_code", self.country_code)
@@ -40,5 +46,7 @@ class Telephone(Processor):
         self.tagger = self.add_tokens(country.ques + self.tag_field("number_part", separated + digit**4))
         exchange_number = self.tag_field("number_part", parenthesized + digit**4)
         self.exchange_tagger = self.add_tokens(country.ques + exchange_number)
+        self.service_tagger = self.add_tokens(self.tag_field("number_part", self.service_number))
         country = self.verbalize_field("country_code", self.country_code) + delete(" ") + insert(" ")
-        self.verbalizer = self.delete_tokens(country.ques + self.verbalize_field("number_part", self.number_part))
+        self.verbalizer = self.delete_tokens(country.ques + self.verbalize_field(
+            "number_part", self.number_part | self.service_number))

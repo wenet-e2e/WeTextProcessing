@@ -673,3 +673,26 @@ def test_year_range_boundaries(normalizer, written):
 def test_match_score(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
+
+
+@pytest.mark.parametrize("written, spoken", [
+    ("1588-1234", "일오팔팔 일이삼사"),
+    ("1577-0000", "일오칠칠 영영영영"),
+    ("1588-1588", "일오팔팔 일오팔팔"),
+    ("문의: 1588-1234.", "문의: 일오팔팔 일이삼사."),
+    ("고객센터 1588-1234로", "고객센터 일오팔팔 일이삼사 로"),
+    ("1588-1234, 1577-0000", "일오팔팔 일이삼사, 일오칠칠 영영영영"),
+    ("1588-1234,1577-0000", "일오팔팔 일이삼사, 일오칠칠 영영영영"),
+    ("1588-1234·1577-0000", "일오팔팔 일이삼사 · 일오칠칠 영영영영"),
+    ("02-1588-1234,3", "영이 일오팔팔 일이삼사, 삼"),
+    ("1800-1900", "천팔백 마이너스 천구백"),
+    ("1800-1900년", "천팔백년부터 천구백년 "),
+    ("1234-5678", "천이백삼십사 마이너스 오천육백칠십팔"),
+    ("21588-1234", "이만천오백팔십팔 마이너스 천이백삼십사"),
+    ("1588-12345", "천오백팔십팔 마이너스 만이천삼백사십오"),
+    ("2-1588-1234", "이 마이너스 천오백팔십팔 마이너스 천이백삼십사"),
+    ("1588-1234-5678-9012", "신용카드 일오팔팔 일이삼사 오육칠팔 구영일이"),
+])
+def test_service_number(normalizer, written, spoken):
+    assert normalizer.normalize(written) == spoken
+    assert normalizer.normalize_with_mapping(written).output_text == spoken
