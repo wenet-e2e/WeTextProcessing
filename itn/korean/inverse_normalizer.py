@@ -81,6 +81,8 @@ class InverseNormalizer(Processor):
         particle = add_weight(word.add_tokens(word.tag_field("value", union("만", "만이"))), 1.0)
         with_particle = finished + particle
         group = (classify | duration | with_particle) + (classify | with_particle).star
+        # Match 의 only at the end of a group so it cannot split 의자.
+        group |= add_weight(ordinal.genitive_tagger, 1.1)
         # Keep written amounts from starting inside 1.5억 달러 or ending inside 100만 원주민.
         written_money = add_weight(money.written_tagger, 1.1)
         # Match particles to the final syllable in currency.tsv. Final ㄹ takes 로 like a vowel.
