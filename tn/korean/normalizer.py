@@ -91,6 +91,8 @@ class Normalizer(Processor):
         for reference, counters in cardinal.ordinal_reference_taggers:
             whole |= reference + add_weight((counters + ending) @ word.tagger, 100)
         whole |= self.ordinal_list(cardinal, word, ending)
+        # A separator before the next number also ends a service number, as in 1588-1234,1577-0000.
+        whole |= add_weight(telephone.service_tagger, 1.1) + add_weight(union(",", "·") @ word.tagger, 100)
         regular = difference(self.VSIGMA, bounded) @ regular
         # Prefer words that end in 제, so 문제 40장을 does not become 문 and 제40장을.
         letter = difference(self.NOT_SPACE, self.DIGIT | cardinal.marks)
@@ -121,8 +123,9 @@ class Normalizer(Processor):
         # Keep the clock reading unless a loss verb follows the score and its particle.
         loss = union("패하", "패한", "패해", "패했", "패할") + self.NOT_SPACE.star
         standalone |= add_weight(cardinal.score_tagger + self.DELETE_EXTRA_SPACE + (loss @ word.tagger), 101.1)
-        # A parenthesized exchange must not consume part of a longer digit run on either side.
-        standalone |= add_weight(telephone.exchange_tagger, 1.1) + nonnumeric_start.ques
+        # These numbers must not consume part of a longer digit run on either side.
+        bounded_number = telephone.exchange_tagger | telephone.service_tagger
+        standalone |= add_weight(bounded_number, 1.1) + nonnumeric_start.ques
         loop = (whole + separator | standalone + self.DELETE_EXTRA_SPACE | digit_end.star + boundary).star
         tokens = loop + (whole | standalone | digit_end.star + (token | grouped))
         # 제 before a space is not cut out of a word, so 어제 1권과 2권을 does not become 어 and 제 1권.
