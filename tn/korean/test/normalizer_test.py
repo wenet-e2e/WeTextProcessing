@@ -345,10 +345,36 @@ def test_native_counters_with_ending(normalizer, written, spoken):
     ("107척의 배", "백칠 척의 배"),
     ("6척의 키", "육 척의 키"),
     ("7척의 배경", "칠 척의 배경"),
+    ("7척", "칠 척"),
+    ("7척의", "칠 척의"),
+    ("7척의 배는", "일곱척의 배는"),
+    ("7척의 선박은", "일곱척의 선박은"),
+    ("39척의 배", "서른아홉척의 배"),
+    ("40척의 배", "사십 척의 배"),
 ])
 def test_ship_counter(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
+    assert normalizer.verbalize(normalizer.tag(written)) == spoken
+
+
+@pytest.mark.parametrize("written, spoken, cardinal_input, cardinal_output", [
+    ("7척의 배", "일곱척의 배", "7척의", "일곱척의"),
+    ("2척의 배가", "두척의 배가", "2척의", "두척의"),
+    ("12척의 선박을", "열두척의 선박을", "12척의", "열두척의"),
+])
+def test_ship_counter_mapping(normalizer, written, spoken, cardinal_input, cardinal_output):
+    result = normalizer.normalize_with_mapping(written, include_identity=True)
+    assert result.output_text == spoken
+    cardinal, = [mapping for mapping in result.mappings if mapping.token_type == "cardinal"]
+    assert cardinal.kind == "replace"
+    assert cardinal.input_text == cardinal_input
+    assert cardinal.output_text == cardinal_output
+    assert written[cardinal.input_start:cardinal.input_end] == cardinal_input
+    assert spoken[cardinal.output_start:cardinal.output_end] == cardinal_output
+    word, = [mapping for mapping in result.mappings if mapping.token_type == "word"]
+    assert word.kind == "equal"
+    assert word.input_text == word.output_text == written[cardinal.input_end + 1:]
 
 
 @pytest.mark.parametrize("written, spoken", [
