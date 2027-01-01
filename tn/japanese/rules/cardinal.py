@@ -79,9 +79,9 @@ class Cardinal(Processor):
         hundred_millions = (digit
                             | ten_prefix
                             | hundred_millions_prefix
-                            | digit + insert("千") + (hundred_millions_prefix
-                                                     | (rmzero + ten_prefix)
-                                                     | (rmzero**2 + rmpunct + (digit | rmzero))))
+                            | teen + insert("千") + (hundred_millions_prefix
+                                                    | (rmzero + ten_prefix)
+                                                    | (rmzero**2 + rmpunct + (digit | rmzero))))
         # The four digits between 億 and 万, like "25,00" in "125,000,000"
         ten_thousands = ((thousand_prefix
                           | (rmzero + hundred_prefix)

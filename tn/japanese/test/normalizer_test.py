@@ -105,6 +105,27 @@ class TestRawFieldContract:
             ("date", "２０２２／１２／１", "二千二十二年十二月一日"),
         ]
 
+    def test_mapping_tracks_large_number_and_unit(self, normalizer):
+        result = normalizer.normalize_with_mapping("人口は125,000,000人です")
+
+        assert result.output_text == "人口は一億二千五百万人です"
+        assert len(result.mappings) == 1
+        mapping = result.mappings[0]
+        assert mapping.as_dict() == {
+            "kind": "replace",
+            "token_type": "measure",
+            "input": {
+                "start": 3,
+                "end": 15,
+                "text": "125,000,000人",
+            },
+            "output": {
+                "start": 3,
+                "end": 11,
+                "text": "一億二千五百万人",
+            },
+        }
+
     def test_fullwidth_colon_remains_a_time_without_canonicalization(self, normalizer_without_full_to_half):
         assert normalizer_without_full_to_half.tag("3：30") == 'time { hour: "3" minute: "30" }'
         assert normalizer_without_full_to_half.normalize("3：30") == "三時三十分"
