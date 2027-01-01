@@ -117,7 +117,7 @@ class Normalizer(Processor):
         standalone |= add_weight(integer + marks.tilde_tagger + integer, 3.2)
         # A mark may follow a counter range unless more digits do, as in 3-4명,5-6명.
         closing = (cardinal.marks + difference(self.NOT_SPACE, self.DIGIT).star) @ word.tagger
-        closing |= ")" @ whitelist.tagger
+        closing |= add_weight(")" @ whitelist.tagger, -0.001)
         standalone |= add_weight(cardinal.range_tagger, 1.1) + closing.ques
         # Prefer the event name over a decimal only before 테러, including attached particles.
         attack = ("테러" + self.NOT_SPACE.star) @ word.tagger

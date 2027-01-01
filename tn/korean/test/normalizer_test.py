@@ -388,6 +388,7 @@ def test_native_counters_with_ending(normalizer, written, spoken):
 ])
 def test_counter_range(normalizer, written, spoken):
     assert normalizer.normalize(written) == spoken
+    assert normalizer.verbalize(normalizer.tag(written)) == spoken
     assert normalizer.normalize_with_mapping(written).output_text == spoken
 
 
