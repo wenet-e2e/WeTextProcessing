@@ -88,6 +88,20 @@ def test_counted_magnitude(normalizer, source, expected):
 
 
 @pytest.mark.parametrize("source,expected", [
+    ("두 개의 항구", "2개의 항구"),
+    ("열여덟 개의 메달", "18개의 메달"),
+    ("한 명의 의사", "1명의 의사"),
+    ("두 개 의자", "2개 의자"),
+    ("두 개의자", "2개 의자"),
+    ("세대의 차이", "세대의 차이"),
+    ("조명의 색", "조명의 색"),
+])
+def test_counter_genitive(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
+@pytest.mark.parametrize("source,expected", [
     ("루이 16세 마리 앙투아네트", "루이 16세 마리 앙투아네트"),
     ("루이 16세, 마리 앙투아네트", "루이 16세, 마리 앙투아네트"),
     ("고양이 세 마리", "고양이 3마리"),

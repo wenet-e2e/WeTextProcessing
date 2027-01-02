@@ -52,10 +52,14 @@ class Ordinal(Processor):
             return branch
 
         counted = counted_branch(counter - accep("대"), suffix) | counted_branch(accep("대"), suffix_no_ro)
+        # Require a space before the counter to avoid reading 세대의 or 조명의 as counts.
+        genitive = self.tag_field("integer", counting) + cross(self.SPACE.plus, " ")
+        genitive += self.tag_field("counter", counter) + insert(" ") + self.tag_field("suffix", accep("의"))
+        self.genitive_tagger = self.add_tokens(genitive)
         # Leave Sino-Korean durations such as 백 시간 to the measure rule.
         self.duration_tagger = self.add_tokens(counted_branch(accep("시간"), suffix, native_counting))
         self.tagger = self.add_tokens(self.tag_field("integer", ordinal) | counted)
         counted_out = self.verbalize_field("integer", counting) + delete(" ")
         counted_out += self.verbalize_field("counter", counter | accep("시간"))
-        counted_out += (delete(" ") + self.verbalize_field("suffix", suffix)).ques
+        counted_out += (delete(" ") + self.verbalize_field("suffix", suffix | "의")).ques
         self.verbalizer = self.delete_tokens(self.verbalize_field("integer", ordinal) | counted_out)
