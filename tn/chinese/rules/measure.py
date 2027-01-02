@@ -77,8 +77,10 @@ class Measure(Processor):
         # xxxx年, xxxx-xxxx年
         yyyy = digits**4
         unit = accep("年") | accep("年度") | accep("赛季")
-        prefix = yyyy + (rmspace + unit).ques + to
-        annual = prefix.ques + yyyy + unit
+        # 2008 年: after a space, 1000 and 3000 to 9999 stay cardinal (9000 年的租约)
+        year = yyyy | yyyy @ difference(union("一", "二") + self.VCHAR**3, "一零零零") + delete(" ")
+        prefix = yyyy + (rmspace + unit).ques + rmspace + to + rmspace
+        annual = prefix.ques + year + unit
 
         self.measure = measure.optimize()
         self.annual = annual.optimize()
