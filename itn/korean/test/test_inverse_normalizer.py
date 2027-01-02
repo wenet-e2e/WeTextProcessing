@@ -243,6 +243,16 @@ def test_alive_and_mountain_abbreviation(normalizer, source, expected):
 
 
 @pytest.mark.parametrize("source,expected", [
+    ("드문 일이 아니라는", "드문 일이 아니라는"),
+    ("일이", "1 2"),
+    ("드문 일 이", "드문 1 2"),
+])
+def test_rare_event_and_separate_digits(normalizer, source, expected):
+    assert normalizer.normalize(source) == expected
+    assert normalizer.normalize_with_mapping(source).output_text == expected
+
+
+@pytest.mark.parametrize("source,expected", [
     ("열대 우림을 따라", "열대 우림을 따라"),
     ("열대 저기압", "열대 저기압"),
     ("열대 폭풍인", "열대 폭풍인"),
