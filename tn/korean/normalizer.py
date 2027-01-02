@@ -134,6 +134,9 @@ class Normalizer(Processor):
         tokens = loop + (whole | standalone | digit_end.star + (token | grouped))
         # 제 before a space is not cut out of a word, so 어제 1권과 2권을 does not become 어 and 제 1권.
         cut = letter + '" } cardinal { ordinal_reference: "제 '
+        # Keep a spaced dash between Hangul words as punctuation, as in 대리운반 - 특히.
+        hangul = union(*(chr(i) for i in range(ord("가"), ord("힣") + 1))).optimize()
+        cut |= hangul + '" }  whitelist { value: "-" }  word { value: "' + hangul
         # Adjacent tags have one space, while an input space adds a second. Reject suffixes of A1~3 or 1~2~3.
         cut |= "} " + (integer + marks.tilde_tagger).project("output")
         # Only an opening bracket may touch a counter range, and after 제 its numbers are ordinal (제 3-4장).
